@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UniSeat — Campus Seat Reservation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Roboto:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="phone-viewport" id="app" data-active-screen="home">
+    <!-- Persistent Top Android Status Bar (rendered inside each header or fixed at top of screen) -->
+    <div class="status-bar" aria-hidden="true">
+      <div class="status-bar-inner">
+        <div class="status-time">9:30</div>
+        <div class="status-camera">
+          <div class="status-camera-lens"></div>
+        </div>
+        <div class="status-icons">
+          <div class="status-wifi-group">
+            <img src="assets/wifi.svg" alt="" class="status-icon status-wifi" />
+            <img src="assets/cellular.svg" alt="" class="status-icon" />
+          </div>
+          <div class="status-battery-wrap">
+            <img src="assets/battery.svg" alt="" class="status-icon" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <section class="screen active" id="screen-home" data-screen="home" data-footer="home">
+      <div class="home-bg">
+        <div class="home-hero-bg"></div>
+        <img
+          src="assets/binus-skyscraper.png"
+          alt="BINUS Building"
+          class="home-hero-building"
+        />
+
+        <div class="home-brand-icon">
+          <img src="assets/uniseat-icon.svg" alt="UniSeat" />
+        </div>
+        <div class="home-wordmark">
+          <span>Uni</span><span class="accent-orange">Seat</span>
+        </div>
+
+        <button
+          type="button"
+          class="home-notif-btn"
+          aria-label="Notifications"
+          data-nav="notifications"
+        >
+          <img src="assets/notification-bell.svg" alt="Notifications" />
+        </button>
+
+        <h1 class="home-greeting">Hi, Salvin!</h1>
+        <p class="home-subtitle">Where would you like to reserve your seat today?</p>
+
+        <!-- Facility Grid -->
+        <div class="facility-grid">
+          <button type="button" class="facility-card" id="btn-facility-classroom" data-nav="classroom-detail">
+            <div class="facility-icon-desk">
+              <img src="assets/desk-icon.svg" alt="" />
+            </div>
+            <span class="facility-label">Classroom</span>
+          </button>
+
+          <button type="button" class="facility-card" data-facility-soon="Laboratory">
+            <div class="facility-icon-lab">
+              <img src="assets/lab-icon.svg" alt="" />
+            </div>
+            <span class="facility-label">Laboratory</span>
+          </button>
+
+          <button type="button" class="facility-card" data-facility-soon="Library">
+            <div class="facility-icon-library">
+              <img src="assets/library-icon.svg" alt="" />
+            </div>
+            <span class="facility-label">Library</span>
+          </button>
+
+          <button type="button" class="facility-card" data-facility-soon="Auditorium">
+            <div class="facility-icon-auditorium">
+              <img src="assets/auditorium-icon.svg" alt="" />
+            </div>
+            <span class="facility-label">Auditorium</span>
+          </button>
+        </div>
+
+        <!-- Upcoming Reservation Card -->
+        <div class="home-upcoming-panel">
+          <h2 class="home-upcoming-title">Upcoming Reservation</h2>
+          <div class="home-upcoming-list">
+            <button type="button" class="upcoming-reserv-card" id="home-upcoming-classroom" data-nav="booking-details">
+              <div class="upcoming-clock-icon">
+                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
+                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
+              </div>
+              <div class="upcoming-reserv-text">
+                <div class="upcoming-reserv-name">Classroom</div>
+                <div class="upcoming-reserv-time">Today, 15:00-16:00</div>
+                <div class="upcoming-reserv-seat">Seat C3</div>
+              </div>
+              <div class="upcoming-next-icon">
+                <img src="assets/next-arrow.svg" alt="" />
+              </div>
+            </button>
+
+            <button type="button" class="upcoming-reserv-card" data-upcoming-library>
+              <div class="upcoming-clock-icon">
+                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
+                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
+              </div>
+              <div class="upcoming-reserv-text">
+                <div class="upcoming-reserv-name">Main Library</div>
+                <div class="upcoming-reserv-time">Today, 13:00 - 15:00</div>
+                <div class="upcoming-reserv-seat">Seat C3</div>
+              </div>
+              <div class="upcoming-next-icon">
+                <img src="assets/next-arrow.svg" alt="" />
+              </div>
+            </button>
+
+            <button type="button" class="upcoming-reserv-card" data-upcoming-library>
+              <div class="upcoming-clock-icon">
+                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
+                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
+              </div>
+              <div class="upcoming-reserv-text">
+                <div class="upcoming-reserv-name">Main Library</div>
+                <div class="upcoming-reserv-time">Today, 13:00 - 15:00</div>
+                <div class="upcoming-reserv-seat">Seat C3</div>
+              </div>
+              <div class="upcoming-next-icon">
+                <img src="assets/next-arrow.svg" alt="" />
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: 02 CLASSROOM DETAIL ==================== -->
+    <section class="screen" id="screen-classroom-detail" data-screen="classroom-detail" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Classroom</h1>
+      </header>
+
+      <div class="classroom-banner-wrap">
+        <img src="assets/classroom-photo.png" alt="Classroom" class="classroom-banner-img" />
+      </div>
+
+      <h2 class="classroom-heading">Classroom</h2>
+      <p class="classroom-location">BINUS University Alam Sutera</p>
+      <p class="classroom-meta">🕗 08:00 – 17:00   ·   48 seats / room</p>
+      <p class="classroom-desc">Standard classroom for lectures, tutorials, and group learning.</p>
+
+      <div class="choose-classroom-panel">
+        <h3 class="choose-classroom-title">Choose Classroom</h3>
+        <div class="room-select-list">
+          <button type="button" class="room-select-card available" data-room="Classroom C0301">
+            <span class="room-name">Classroom C0301</span>
+            <span class="room-seats">48 seats</span>
+            <span class="status-badge available">
+              <img src="assets/dot-available.svg" alt="" class="status-dot" />
+              <span>Available</span>
+            </span>
+            <img src="assets/next-arrow-room.svg" alt="" class="room-next-arrow" />
+          </button>
+
+          <button type="button" class="room-select-card available" data-room="Classroom C0302">
+            <span class="room-name">Classroom C0302</span>
+            <span class="room-seats">48 seats</span>
+            <span class="status-badge available">
+              <img src="assets/dot-available.svg" alt="" class="status-dot" />
+              <span>Available</span>
+            </span>
+            <img src="assets/next-arrow-room.svg" alt="" class="room-next-arrow" />
+          </button>
+
+          <div class="room-select-card unavailable" aria-disabled="true">
+            <span class="room-name">Classroom C0304</span>
+            <span class="room-seats">48 seats</span>
+            <span class="status-badge unavailable">
+              <img src="assets/dot-unavailable.svg" alt="" class="status-dot" />
+              <span>Unavailable</span>
+            </span>
+            <img src="assets/next-arrow-room.svg" alt="" class="room-next-arrow" />
+          </div>
+
+          <div class="room-select-card unavailable" aria-disabled="true">
+            <span class="room-name">Classroom C0305</span>
+            <span class="room-seats">48 seats</span>
+            <span class="status-badge unavailable">
+              <img src="assets/dot-unavailable.svg" alt="" class="status-dot" />
+              <span>Unavailable</span>
+            </span>
+            <img src="assets/next-arrow-room.svg" alt="" class="room-next-arrow" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 3: 03 SELECT DATE ==================== -->
+    <section class="screen" id="screen-select-date" data-screen="select-date" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Select Date</h1>
+      </header>
+
+      <div class="calendar-card">
+        <div class="calendar-header">
+          <button type="button" class="calendar-nav-btn" id="cal-prev-month" aria-label="Previous Month">‹</button>
+          <div class="calendar-month-label" id="cal-month-label">December 2026</div>
+          <button type="button" class="calendar-nav-btn" id="cal-next-month" aria-label="Next Month">›</button>
+        </div>
+        <div class="calendar-weekdays">
+          <span>Su</span>
+          <span>Mo</span>
+          <span>Tu</span>
+          <span>We</span>
+          <span>Th</span>
+          <span>Fr</span>
+          <span>Sa</span>
+        </div>
+        <div class="calendar-days" id="cal-days-grid"></div>
+      </div>
+
+      <div class="selected-date-box">
+        <div class="selected-date-label">Selected date</div>
+        <div class="selected-date-value" id="selected-date-display"></div>
+      </div>
+
+      <button type="button" class="btn-primary-orange btn-bottom-cta disabled" id="btn-date-continue" disabled>
+        Continue
+      </button>
+    </section>
+
+    <!-- ==================== SCREEN 4: 04 CHOOSE TIME ==================== -->
+    <section class="screen" id="screen-choose-time" data-screen="choose-time" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Choose Time</h1>
+      </header>
+
+      <h2 class="choose-time-date" id="choose-time-date-title">Wednesday, 02 December 2026</h2>
+
+      <div class="time-slots-list" id="time-slots-list">
+        <button type="button" class="time-slot-card available" data-time="08:00 - 10:00">
+          <span class="time-slot-range">08:00 - 10:00</span>
+          <span class="status-badge available time-slot-status">
+            <img src="assets/dot-available.svg" alt="" class="status-dot" />
+            <span>Available</span>
+          </span>
+          <span class="time-slot-left">15 seats left</span>
+        </button>
+
+        <div class="time-slot-card unavailable" aria-disabled="true">
+          <span class="time-slot-range">11:00 - 12:00</span>
+          <span class="status-badge unavailable time-slot-status">
+            <img src="assets/dot-unavailable.svg" alt="" class="status-dot" />
+            <span>Unavailable</span>
+          </span>
+          <span class="time-slot-left">0 seats left</span>
+        </div>
+
+        <div class="time-slot-card unavailable" aria-disabled="true">
+          <span class="time-slot-range">13:00 - 14:00</span>
+          <span class="status-badge unavailable time-slot-status">
+            <img src="assets/dot-unavailable.svg" alt="" class="status-dot" />
+            <span>Unavailable</span>
+          </span>
+          <span class="time-slot-left">0 seats left</span>
+        </div>
+
+        <button type="button" class="time-slot-card available" data-time="15:00 - 16:00">
+          <span class="time-slot-range">15:00 - 16:00</span>
+          <span class="status-badge available time-slot-status">
+            <img src="assets/dot-available.svg" alt="" class="status-dot" />
+            <span>Available</span>
+          </span>
+          <span class="time-slot-left">12 seats left</span>
+        </button>
+
+        <button type="button" class="time-slot-card available" data-time="17:00 - 18:00">
+          <span class="time-slot-range">17:00 - 18:00</span>
+          <span class="status-badge available time-slot-status">
+            <img src="assets/dot-available.svg" alt="" class="status-dot" />
+            <span>Available</span>
+          </span>
+          <span class="time-slot-left">5 seats left</span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-primary-orange btn-bottom-cta disabled" id="btn-time-continue" disabled>
+        Continue
+      </button>
+    </section>
+
+    <!-- ==================== SCREEN 5: 05 CLASSROOM SEAT SELECTION ==================== -->
+    <section class="screen" id="screen-seat-selection" data-screen="seat-selection" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Select Your Seat</h1>
+      </header>
+
+      <div class="seat-info-card">
+        <div class="seat-info-room" id="seat-info-room">Classroom C0301</div>
+        <div class="seat-info-meta">
+          <span id="seat-info-date">Date: Wed, 02 Dec 2026</span>
+          <span id="seat-info-time">Time: 15:00-16:00</span>
+        </div>
+      </div>
+
+      <div class="seat-legend">
+        <div class="legend-item">
+          <span class="legend-swatch available"></span>
+          <span>Available</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch selected"></span>
+          <span>Selected</span>
+        </div>
+        <div class="legend-item">
+          <span class="legend-swatch booked"></span>
+          <span>Booked</span>
+        </div>
+      </div>
+
+      <div class="whiteboard-bar">WHITEBOARD / SCREEN</div>
+
+      <div class="seat-sections-labels">
+        <span class="sec-label sec-a">Section A</span>
+        <span class="sec-label sec-b">Section B</span>
+        <span class="sec-label sec-c">Section C</span>
+      </div>
+
+      <div class="seat-grid" id="seat-grid"></div>
+
+      <div class="sticky-seat-summary">
+        <div class="selected-seat-row">
+          <span class="selected-seat-label">Selected Seat</span>
+          <span class="selected-seat-value" id="selected-seat-value"></span>
+        </div>
+        <button type="button" class="btn-primary-orange btn-seat-continue disabled" id="btn-seat-continue" disabled>
+          Continue
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 6: SUMMARY ==================== -->
+    <section class="screen screen-white" id="screen-summary" data-screen="summary" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Booking Summary</h1>
+      </header>
+
+      <div class="summary-body">
+        <div class="reservation-card">
+          <div class="detail-row">
+            <span class="detail-icon">▤</span>
+            <div class="detail-text">
+              <span class="detail-label">Facility</span>
+              <span class="detail-value" id="summary-facility">Classroom C0301</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-icon">⌂</span>
+            <div class="detail-text">
+              <span class="detail-label">Location</span>
+              <span class="detail-value">BINUS University Alam Sutera</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-icon">▦</span>
+            <div class="detail-text">
+              <span class="detail-label">Date</span>
+              <span class="detail-value" id="summary-date">Wed, 02 Dec 2026</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-icon">◷</span>
+            <div class="detail-text">
+              <span class="detail-label">Time</span>
+              <span class="detail-value" id="summary-time">15:00-16:00</span>
+            </div>
+          </div>
+          <div class="detail-row">
+            <span class="detail-icon">▭</span>
+            <div class="detail-text">
+              <span class="detail-label">Seat</span>
+              <span class="detail-value" id="summary-seat">C3</span>
+            </div>
+          </div>
+        </div>
+
+        <label class="note-label" for="booking-note-input">Note (Optional)</label>
+        <textarea
+          id="booking-note-input"
+          class="note-textarea"
+          placeholder="Add a note for your reservation…"
+        ></textarea>
+      </div>
+
+      <button type="button" class="btn-primary-orange btn-confirm-booking" id="btn-confirm-booking">
+        Confirm Booking
+      </button>
+    </section>
+
+    <!-- ==================== SCREEN 7: CONFIRMATION ==================== -->
+    <section class="screen" id="screen-confirmation" data-screen="confirmation" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Booking Confirmed</h1>
+      </header>
+
+      <div class="confirm-check-circle">
+        <img src="assets/success-circle-84.svg" alt="" />
+        <span class="confirm-check-mark">✓</span>
+      </div>
+
+      <div class="confirm-title-wrap">
+        <h2 class="confirm-title">Booking Confirmed!</h2>
+      </div>
+      <div class="confirm-subtitle-wrap">
+        <p class="confirm-subtitle">Your seat has been successfully reserved.</p>
+      </div>
+
+      <div class="booking-detail-card confirm-card">
+        <div class="detail-row">
+          <span class="detail-icon underlined">#</span>
+          <div class="detail-text">
+            <span class="detail-label underlined">Booking ID</span>
+            <span class="detail-value underlined" id="confirm-booking-id">US-20261202-4587</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon underlined">▤</span>
+          <div class="detail-text">
+            <span class="detail-label underlined">Facility / Room</span>
+            <span class="detail-value underlined" id="confirm-room">Classroom C0301</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon underlined">▦</span>
+          <div class="detail-text">
+            <span class="detail-label underlined">Date</span>
+            <span class="detail-value underlined" id="confirm-date">Wed, 02 Dec 2026</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon underlined">◷</span>
+          <div class="detail-text">
+            <span class="detail-label underlined">Time</span>
+            <span class="detail-value underlined" id="confirm-time">15:00-16:00</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon underlined">▭</span>
+          <div class="detail-text">
+            <span class="detail-label underlined">Seat</span>
+            <span class="detail-value underlined" id="confirm-seat">C3</span>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-view-my-booking" id="btn-view-my-booking" data-nav="my-booking">
+        View My Booking
+      </button>
+      <button type="button" class="btn-reserve-another" id="btn-reserve-another" data-nav="classroom-detail">
+        Reserve Another Seat
+      </button>
+    </section>
+
+    <!-- ==================== SCREEN 8: 08 MY BOOKING ==================== -->
+    <section class="screen" id="screen-my-booking" data-screen="my-booking" data-footer="my-booking">
+      <header class="app-header header-tall">
+        <button type="button" class="header-back" id="btn-my-booking-back" aria-label="Back">←</button>
+        <h1 class="header-title">My Booking</h1>
+      </header>
+
+      <div class="booking-tabs">
+        <button type="button" class="booking-tab active" data-tab="upcoming" id="tab-upcoming">Upcoming (1)</button>
+        <button type="button" class="booking-tab" data-tab="completed" id="tab-completed">Completed</button>
+        <button type="button" class="booking-tab" data-tab="cancelled" id="tab-cancelled">Cancelled</button>
+      </div>
+
+      <!-- Upcoming Tab Panel -->
+      <div class="tab-panel active" id="panel-upcoming">
+        <div class="my-booking-card" id="upcoming-booking-card">
+          <div class="my-booking-info">
+            <div class="mb-room" id="mb-upcoming-room">Classroom C0301</div>
+            <div class="mb-campus">BINUS Alam Sutera</div>
+            <div class="mb-row" id="mb-upcoming-date">▦ Wed, 02 Dec 2026</div>
+            <div class="mb-row" id="mb-upcoming-time">◷ 15:00 – 16:00</div>
+            <div class="mb-seat" id="mb-upcoming-seat">▭ Seat C3</div>
+          </div>
+          <div class="qr-code-90" id="qr-my-booking" aria-label="Booking QR Code"></div>
+          <div class="mb-booking-id" id="mb-upcoming-id">Booking ID: US-20261202-4587</div>
+          <div class="mb-actions">
+            <button type="button" class="btn-mb-details" id="btn-mb-view-details">View Details</button>
+            <button type="button" class="btn-mb-cancel" id="btn-mb-cancel">Cancel Booking</button>
+          </div>
+        </div>
+        <div class="empty-state-card hidden" id="upcoming-empty-state">
+          <p>No upcoming bookings.</p>
+        </div>
+      </div>
+
+      <!-- Completed Tab Panel -->
+      <div class="tab-panel" id="panel-completed">
+        <div class="empty-state-card">
+          <p>No completed bookings yet.</p>
+        </div>
+      </div>
+
+      <!-- Cancelled Tab Panel -->
+      <div class="tab-panel" id="panel-cancelled">
+        <div class="my-booking-cancelled-card hidden" id="cancelled-booking-card">
+          <div class="my-booking-info">
+            <div class="mb-room" id="mb-cancelled-room">Classroom C0301</div>
+            <div class="mb-campus">BINUS Alam Sutera</div>
+            <div class="mb-row" id="mb-cancelled-date">▦ Wed, 02 Dec 2026</div>
+            <div class="mb-row" id="mb-cancelled-time">◷ 15:00 – 16:00</div>
+            <div class="mb-seat" id="mb-cancelled-seat">▭ Seat C3</div>
+          </div>
+          <div class="cancelled-badge">Cancelled</div>
+          <div class="mb-booking-id" id="mb-cancelled-id">Booking ID: US-20261202-4587</div>
+        </div>
+        <div class="empty-state-card" id="cancelled-empty-state">
+          <p>No cancelled bookings yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 9: 09 BOOKING DETAILS ==================== -->
+    <section class="screen" id="screen-booking-details" data-screen="booking-details" data-footer="my-booking">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Booking Details</h1>
+      </header>
+
+      <div class="details-card">
+        <div class="upcoming-pill">Upcoming</div>
+        <div class="detail-row">
+          <span class="detail-icon">#</span>
+          <div class="detail-text">
+            <span class="detail-label">Booking ID</span>
+            <span class="detail-value" id="bd-id">US-20261202-4587</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">▤</span>
+          <div class="detail-text">
+            <span class="detail-label">Facility</span>
+            <span class="detail-value">Classroom</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">⌂</span>
+          <div class="detail-text">
+            <span class="detail-label">Room</span>
+            <span class="detail-value" id="bd-room">Classroom C0301</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">▭</span>
+          <div class="detail-text">
+            <span class="detail-label">Seat</span>
+            <span class="detail-value" id="bd-seat">C3</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">▦</span>
+          <div class="detail-text">
+            <span class="detail-label">Date</span>
+            <span class="detail-value" id="bd-date">Wed, 02 Dec 2026</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">◷</span>
+          <div class="detail-text">
+            <span class="detail-label">Time</span>
+            <span class="detail-value" id="bd-time">15:00-16:00</span>
+          </div>
+        </div>
+        <div class="detail-row">
+          <span class="detail-icon">⌖</span>
+          <div class="detail-text">
+            <span class="detail-label">Location</span>
+            <span class="detail-value">BINUS University Alam Sutera</span>
+          </div>
+        </div>
+
+        <div class="bd-qr-section">
+          <div class="qr-code-110" id="qr-booking-details" aria-label="Redeem QR Code"></div>
+          <div class="bd-redeem-text">Redeem before 00:30</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-outline-red btn-bd-cancel" id="btn-bd-cancel">Cancel Booking</button>
+      <button type="button" class="btn-navy btn-bd-back" id="btn-bd-back" data-nav="my-booking">Back to My Booking</button>
+    </section>
+
+    <!-- ==================== SCREEN 10: 12 NOTIFICATIONS ==================== -->
+    <section class="screen" id="screen-notifications" data-screen="notifications" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Notifications</h1>
+      </header>
+
+      <div class="notif-body">
+        <div class="notif-card">
+          <div class="notif-title">● Booking confirmed</div>
+          <div class="notif-desc">Your booking has been confirmed.</div>
+          <div class="notif-time">2 min ago</div>
+        </div>
+        <div class="notif-card">
+          <div class="notif-title">● Reservation approaching</div>
+          <div class="notif-desc">Your reservation is coming up in 30 minutes.</div>
+          <div class="notif-time">1 hr ago</div>
+        </div>
+        <div class="notif-card">
+          <div class="notif-title">Reservation cancelled</div>
+          <div class="notif-desc">Your seat reservation has been cancelled.</div>
+          <div class="notif-time">Yesterday</div>
+        </div>
+        <div class="notif-card">
+          <div class="notif-title">Upcoming reservation</div>
+          <div class="notif-desc">Your reservation is approaching.</div>
+          <div class="notif-time">2 days ago</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 11: 11 PROFILE ==================== -->
+    <section class="screen" id="screen-profile" data-screen="profile" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Profile</h1>
+      </header>
+
+      <div class="profile-body">
+        <div class="profile-card">
+          <img src="assets/avatar.svg" alt="Salvin" class="profile-avatar" />
+          <div class="profile-info">
+            <div class="profile-name">Salvin</div>
+            <div class="profile-uni">BINUS University</div>
+            <div class="profile-meta">Student ID: 2401000000</div>
+            <div class="profile-meta">felixius.arnanda@binus.ac.id</div>
+          </div>
+        </div>
+
+        <button type="button" class="menu-row" data-nav="personal-info">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Personal Information</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row" data-nav="reservation-history">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Reservation History</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row" data-nav="settings">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Settings</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row" data-nav="notifications">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Notifications</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row" data-nav="help-support">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Help &amp; Support</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row" data-nav="about">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">About UniSeat</span>
+          <span class="menu-chevron">›</span>
+        </button>
+        <button type="button" class="menu-row menu-logout" id="btn-profile-logout">
+          <span class="menu-dot logout">◦</span>
+          <span class="menu-text logout">Log Out</span>
+          <span class="menu-chevron">›</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 12: PERSONAL INFORMATION ==================== -->
+    <section class="screen" id="screen-personal-info" data-screen="personal-info" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Personal Information</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="profile-card">
+          <img src="assets/avatar.svg" alt="Salvin" class="profile-avatar" />
+          <div class="profile-info">
+            <div class="profile-name">Salvin</div>
+            <div class="profile-uni">BINUS University</div>
+            <div class="profile-meta">Student ID: 2401000000</div>
+            <div class="profile-meta">felixius.arnanda@binus.ac.id</div>
+          </div>
+        </div>
+
+        <div class="info-section-card">
+          <h2 class="section-card-title">Student details</h2>
+          <div class="field-group">
+            <div class="field-label">Full name</div>
+            <div class="field-value">Salvin</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">University</div>
+            <div class="field-value">BINUS University</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Student ID</div>
+            <div class="field-value">2401000000</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">University email</div>
+            <div class="field-value">felixius.arnanda@binus.ac.id</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 13: RESERVATION HISTORY ==================== -->
+    <section class="screen" id="screen-reservation-history" data-screen="reservation-history" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Reservation History</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="info-section-card">
+          <h2 class="section-card-title">Completed</h2>
+          <p class="section-card-desc">No completed bookings yet.</p>
+        </div>
+
+        <div class="info-section-card">
+          <h2 class="section-card-title">Cancelled</h2>
+          <p class="section-card-desc" id="history-cancelled-empty">No cancelled bookings yet.</p>
+          <div class="history-cancelled-record hidden" id="history-cancelled-record">
+            <p id="hist-line-1">Classroom C0301 · Seat C3</p>
+            <p id="hist-line-2">Wed, 02 Dec 2026 · 15:00–16:00</p>
+            <p id="hist-line-3">Booking ID: US-20261202-4587</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 14: SETTINGS ==================== -->
+    <section class="screen" id="screen-settings" data-screen="settings" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Settings</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="info-section-card">
+          <h2 class="section-card-title">Account</h2>
+          <p class="section-card-desc">felixius.arnanda@binus.ac.id</p>
+        </div>
+
+        <button type="button" class="menu-row" data-nav="personal-info">
+          <span class="menu-dot">◦</span>
+          <span class="menu-text">Personal Information</span>
+          <span class="menu-chevron">›</span>
+        </button>
+
+        <div class="info-section-card notif-prefs-card">
+          <h2 class="section-card-title">Notification preferences</h2>
+          <button type="button" class="pref-toggle-row" id="toggle-booking-updates">
+            <span class="pref-label">Booking updates</span>
+            <span class="pref-value" id="val-booking-updates">On</span>
+          </button>
+          <button type="button" class="pref-toggle-row" id="toggle-reservation-reminders">
+            <span class="pref-label">Reservation reminders</span>
+            <span class="pref-value" id="val-reservation-reminders">On</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 15: HELP & SUPPORT ==================== -->
+    <section class="screen" id="screen-help-support" data-screen="help-support" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Help &amp; Support</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="info-section-card faq-card">
+          <h2 class="section-card-title">Frequently asked questions</h2>
+          <div class="faq-item">
+            <div class="faq-q">Where can I find my booking?</div>
+            <div class="faq-a">Open My Booking and select View Details on your upcoming reservation.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q">How do I cancel a booking?</div>
+            <div class="faq-a">Open Booking Details, select Cancel Booking, then choose Yes, Cancel. You’ll find the reservation in Cancelled.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q">Where can I see past reservations?</div>
+            <div class="faq-a">Go to Profile → Reservation History to see completed and cancelled bookings.</div>
+          </div>
+        </div>
+
+        <div class="info-section-card support-card">
+          <h2 class="section-card-title">Contact support</h2>
+          <p class="section-card-desc">
+            For campus assistance, visit BINUS Support at Alam Sutera or contact the student help desk. Have your Booking ID and seat number handy.
+          </p>
+          <a
+            href="https://support.binus.ac.id/en/get-support"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-navy btn-support-link"
+          >
+            Contact BINUS Support
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 16: ABOUT UNISEAT ==================== -->
+    <section class="screen" id="screen-about" data-screen="about" data-footer="profile">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">About UniSeat</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="info-section-card about-card">
+          <div class="about-brand-banner">
+            <img src="assets/uniseat-icon.svg" alt="UniSeat" class="about-brand-icon" />
+            <div class="about-wordmark">
+              <span>Uni</span><span class="accent-orange">Seat</span>
+            </div>
+          </div>
+          <h2 class="section-card-title">Your Campus, Your Seat</h2>
+          <p class="section-card-desc">
+            UniSeat helps BINUS students reserve campus seats, choose a time and place, and manage reservations in one spot.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 17: SIGNED OUT ==================== -->
+    <section class="screen" id="screen-signed-out" data-screen="signed-out" data-footer="none">
+      <header class="app-header">
+        <h1 class="header-title">Signed Out</h1>
+      </header>
+
+      <div class="subpage-content">
+        <div class="info-section-card">
+          <h2 class="section-card-title">You’re logged out</h2>
+          <p class="section-card-desc">Sign back in to view your profile and manage reservations.</p>
+        </div>
+        <button type="button" class="btn-navy btn-sign-back-in" id="btn-sign-back-in">
+          Sign Back In
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== PERSISTENT BOTTOM FOOTER ==================== -->
+    <nav class="app-footer" id="app-footer" aria-label="Primary navigation">
+      <button type="button" class="footer-item active" data-footer-nav="home" id="footer-home">
+        <span class="footer-icon-wrap">
+          <img src="assets/home-active.svg" alt="" id="footer-icon-home" />
+        </span>
+        <span class="footer-label">Home</span>
+      </button>
+
+      <button type="button" class="footer-item" data-footer-nav="my-booking" id="footer-booking">
+        <span class="footer-icon-wrap footer-icon-booking">
+          <img src="assets/booking-inactive.svg" alt="" id="footer-icon-booking" />
+        </span>
+        <span class="footer-label footer-label-booking">My Booking</span>
+      </button>
+
+      <button type="button" class="footer-item" data-footer-nav="profile" id="footer-profile">
+        <span class="footer-icon-wrap footer-icon-profile">
+          <img src="assets/profile-inactive.svg" alt="" id="footer-icon-profile" />
+        </span>
+        <span class="footer-label">Profile</span>
+      </button>
+    </nav>
+
+    <!-- ==================== OVERLAYS / DIALOGS ==================== -->
+    <div class="modal-backdrop hidden" id="modal-backdrop">
+      <!-- Cancel Confirmation Dialog (111:6321) -->
+      <div class="dialog-box hidden" id="dialog-cancel-confirm" role="dialog" aria-modal="true" aria-labelledby="dialog-cancel-title">
+        <h2 class="dialog-title" id="dialog-cancel-title">Cancel this reservation?</h2>
+        <p class="dialog-subtitle" id="dialog-cancel-subtitle">Classroom C0301 · Seat C3 · 02 Dec 2026, 15:00-16:00</p>
+        <button type="button" class="dialog-btn-navy" id="btn-keep-booking">Keep Booking</button>
+        <button type="button" class="dialog-btn-outline-red" id="btn-yes-cancel">Yes, Cancel</button>
+      </div>
+
+      <!-- Booking Cancellation Success Dialog (111:6642) -->
+      <div class="dialog-box dialog-cancel-success hidden" id="dialog-cancel-success" role="dialog" aria-modal="true" aria-labelledby="dialog-cancelled-title">
+        <div class="dialog-success-circle">
+          <img src="assets/success-circle-48.svg" alt="" />
+          <span class="dialog-success-check">✓</span>
+        </div>
+        <h2 class="dialog-title centered" id="dialog-cancelled-title">Booking Has Been Cancelled!</h2>
+        <p class="dialog-subtitle centered">Your reservation has been successfully cancelled. The seat is now available for other students.</p>
+        <button type="button" class="dialog-btn-navy" id="btn-cancel-done">Done</button>
+      </div>
+
+      <!-- Log Out Confirmation Dialog (111:6595) -->
+      <div class="dialog-box hidden" id="dialog-logout-confirm" role="dialog" aria-modal="true" aria-labelledby="dialog-logout-title">
+        <h2 class="dialog-title" id="dialog-logout-title">Log out of UniSeat?</h2>
+        <p class="dialog-subtitle">You can sign back in to manage your reservations.</p>
+        <button type="button" class="dialog-btn-navy" id="btn-stay-logged-in">Stay Logged In</button>
+        <button type="button" class="dialog-btn-outline-red" id="btn-yes-logout">Yes, Log Out</button>
+      </div>
+    </div>
+
+    <!-- Subtle Prototype Toast -->
+    <div class="proto-toast hidden" id="proto-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
