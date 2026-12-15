@@ -2546,3 +2546,232 @@ html.is-phone .modal-backdrop {
   width: 412px;
   height: 100%;
 }
+
+/* ==================== LOGIN ==================== */
+.screen.screen-login.active {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  background: linear-gradient(180deg, #002c73 0%, #0056b3 45%, #8aceff 100%);
+}
+
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.login-icon {
+  width: 84px;
+  height: 84px;
+}
+
+.login-wordmark {
+  font-family: var(--font-josefin);
+  font-weight: 700;
+  font-size: 46px;
+  color: #ffffff;
+  line-height: 1.1;
+}
+
+.login-tag {
+  font-family: var(--font-josefin);
+  font-size: 18px;
+  color: #ffffff;
+}
+
+.login-card {
+  width: 358px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 22px 20px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-title {
+  font-family: var(--font-inter);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--navy);
+}
+
+.login-desc {
+  font-family: var(--font-inter);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.btn-ms {
+  height: 48px;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-inter);
+  font-weight: 600;
+  font-size: 15px;
+  color: #2f2f2f;
+}
+
+.btn-ms:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.login-status,
+.login-error,
+.login-hint {
+  font-family: var(--font-inter);
+  font-size: 12px;
+  text-align: center;
+  min-height: 0;
+}
+
+.login-status { color: var(--text-muted); }
+.login-error { color: var(--red-danger); font-weight: 500; }
+.login-hint { color: var(--text-light); }
+.login-status:empty,
+.login-error:empty { display: none; }
+
+/* ==================== BOOKING LISTS (many bookings) ==================== */
+.booking-list {
+  position: absolute;
+  left: 16px;
+  top: 164px;
+  bottom: 79px;
+  width: 382px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+}
+
+.booking-list::-webkit-scrollbar {
+  display: none;
+}
+
+.booking-list .my-booking-card,
+.booking-list .my-booking-cancelled-card,
+.booking-list .empty-state-card {
+  position: relative;
+  left: auto;
+  top: auto;
+  flex-shrink: 0;
+}
+
+.completed-badge {
+  position: absolute;
+  left: 280px;
+  top: 15px;
+  background: #e5f6ec;
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-family: var(--font-inter);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--green-badge);
+}
+
+.upcoming-pill.pill-completed { background: #e8ebf0; color: var(--text-muted); }
+.upcoming-pill.pill-cancelled { background: #ffedeb; color: var(--red-danger); }
+
+.time-slot-card.time-past {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.home-greeting {
+  width: auto;
+  white-space: nowrap;
+}
+
+.home-empty {
+  width: 370px;
+  padding: 18px 8px;
+  font-family: var(--font-josefin);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.history-cancelled-record {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+#screen-reservation-history .subpage-content {
+  bottom: 79px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+/* ==================== AUTH FORMS ==================== */
+.screen.screen-login.active {
+  justify-content: safe center;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 24px 0;
+}
+
+.screen-login[data-mode="register"] { gap: 16px; }
+.screen-login[data-mode="register"] .login-icon { width: 48px; height: 48px; }
+.screen-login[data-mode="register"] .login-wordmark { font-size: 32px; }
+.screen-login[data-mode="register"] .login-tag { display: none; }
+
+.auth-pane { display: flex; flex-direction: column; gap: 10px; }
+.auth-pane.hidden { display: none; }
+.auth-form { display: flex; flex-direction: column; gap: 6px; }
+
+.auth-label {
+  font-family: var(--font-inter);
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.auth-input {
+  width: 100%;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 12px;
+  background: #ffffff;
+  font-family: var(--font-inter);
+  font-size: 14px;
+  color: var(--text-dark);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.auth-input:focus { border-color: var(--blue-primary); }
+.auth-input::placeholder { color: var(--text-light); }
+
+.auth-submit { width: 100%; margin-top: 10px; }
+.auth-submit:disabled { background: var(--orange-disabled); cursor: default; }
+
+.link-btn {
+  font-family: var(--font-inter);
+  font-weight: 500;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding: 6px 0;
+  text-align: center;
+}
+
+.link-btn.strong { color: var(--blue-primary); font-weight: 600; }

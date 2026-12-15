@@ -1,5 +1,6 @@
 /* ==========================================================================
-   UniSeat — Interactive Prototype State & Router
+   UniSeat — App (Firebase Auth + Firestore)
+   Needs: firebase-config.js (window.FIREBASE_CONFIG) and Firebase compat SDK.
    ========================================================================== */
 
 (() => {
@@ -9,19 +10,11 @@
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
   ];
-
-  const MONTHS_SHORT = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
-
-  const WEEKDAYS = [
-    'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
-  ];
-
+  const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // Exact QR pattern from Figma nodes 111:6272 and 111:6373 (9x9 grid)
+  // QR pattern from Figma (9x9 grid)
   const QR_CELLS = [
     [0, 0], [1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0],
     [0, 1], [1, 1], [2, 1], [4, 1], [6, 1], [7, 1], [8, 1],
@@ -33,6 +26,7 @@
     [0, 8], [1, 8], [2, 8]
   ];
 
+  // Demo seats that are always taken (on top of live bookings)
   const BOOKED_SEATS = new Set(['A6', 'A7', 'B2', 'B3', 'B10', 'C6', 'C10', 'D11']);
 
   const FACILITY = {
@@ -46,90 +40,75 @@
   const isRoomKind = (k) => k === 'meeting' || k === 'discussion';
   const seatText = (b) => (isRoomKind(b.kind) ? 'Whole room (6 seats)' : `Seat ${b.seat}`);
 
+  const ALLOWED_DOMAIN = '@binus.ac.id';
+
   const state = {
     kind: 'classroom',
-    currentScreen: 'home',
+    currentScreen: 'login',
     history: [],
 
-    // Active reservation flow selection
-    calYear: 2026,
-    calMonth: 11, // December (0-indexed)
+    // Reservation flow draft
+    calYear: new Date().getFullYear(),
+    calMonth: new Date().getMonth(),
     selectedRoom: 'Classroom C0301',
-    selectedDateObj: null, // Date instance when picked
-    selectedTime: null,    // e.g. '15:00 - 16:00'
-    selectedSeat: null,    // e.g. 'C3'
+    selectedDateObj: null,
+    selectedTime: null,
+    selectedSeat: null,
     bookingNote: '',
+    liveSlots: [],       // slots already taken for chosen date+time (from Firestore)
+    saving: false,
 
-    // Confirmed / active booking record (initial prototype state)
-    activeBooking: {
-      id: 'US-20261202-4587',
-      kind: 'classroom',
-      room: 'Classroom C0301',
-      dateShort: 'Wed, 02 Dec 2026',
-      dateCompact: '02 Dec 2026',
-      timeCompact: '15:00-16:00',
-      timeEnDash: '15:00 – 16:00',
-      seat: 'C3'
-    },
-
-    // Figma prototype variables
-    upcomingVisible: true,     // 43:15
-    cancelledVisible: false,   // 43:16
-    fromMyBooking: false,      // 43:11
+    // Bookings UI
+    selectedBookingId: null,
+    lastBookingId: null,
+    cancelId: null,
     myBookingTab: 'upcoming',
-    bookingUpdates: 'On',      // 43:2
-    reservationReminders: 'On' // 43:4
+
+    // Prefs
+    bookingUpdates: 'On',
+    reservationReminders: 'On'
   };
 
-  // DOM References
-  const appEl = document.getElementById('app');
-  const footerEl = document.getElementById('app-footer');
-  const footerItems = {
-    home: document.getElementById('footer-home'),
-    'my-booking': document.getElementById('footer-booking'),
-    profile: document.getElementById('footer-profile')
-  };
-  const footerIcons = {
-    home: document.getElementById('footer-icon-home'),
-    'my-booking': document.getElementById('footer-icon-booking'),
-    profile: document.getElementById('footer-icon-profile')
-  };
+  // ==================== DOM ====================
+  const $ = (id) => document.getElementById(id);
+  const appEl = $('app');
+  const footerEl = $('app-footer');
+  const footerItems = { home: $('footer-home'), 'my-booking': $('footer-booking'), profile: $('footer-profile') };
+  const footerIcons = { home: $('footer-icon-home'), 'my-booking': $('footer-icon-booking'), profile: $('footer-icon-profile') };
 
-  const modalBackdrop = document.getElementById('modal-backdrop');
-  const dialogCancelConfirm = document.getElementById('dialog-cancel-confirm');
-  const dialogCancelSuccess = document.getElementById('dialog-cancel-success');
-  const dialogLogoutConfirm = document.getElementById('dialog-logout-confirm');
-  const toastEl = document.getElementById('proto-toast');
+  const modalBackdrop = $('modal-backdrop');
+  const dialogCancelConfirm = $('dialog-cancel-confirm');
+  const dialogCancelSuccess = $('dialog-cancel-success');
+  const dialogLogoutConfirm = $('dialog-logout-confirm');
+  const toastEl = $('proto-toast');
   let toastTimer = null;
 
   // ==================== HELPERS ====================
-  function pad2(n) {
-    return String(n).padStart(2, '0');
-  }
-
-  function formatDateLong(d) {
-    return `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-  }
-
-  function formatDateShort(d) {
-    return `${WEEKDAYS_SHORT[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-  }
-
-  function formatDateCompact(d) {
-    return `${pad2(d.getDate())} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-  }
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const formatDateLong = (d) => `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  const formatDateShort = (d) => `${WEEKDAYS_SHORT[d.getDay()]}, ${pad2(d.getDate())} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+  const formatDateCompact = (d) => `${pad2(d.getDate())} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+  const isoDate = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const parseIso = (s) => {
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const startOfToday = () => {
+    const t = new Date();
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  };
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const selDate = () => state.selectedDateObj || startOfToday();
 
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      toastEl.classList.add('hidden');
-    }, 2000);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
   }
 
-  function renderQR(containerId, cellSize) {
-    const el = document.getElementById(containerId);
+  function renderQR(target, cellSize) {
+    const el = typeof target === 'string' ? $(target) : target;
     if (!el) return;
     el.innerHTML = '';
     const frag = document.createDocumentFragment();
@@ -143,6 +122,352 @@
     el.appendChild(frag);
   }
 
+  // ==================== FIREBASE ====================
+  const cfg = window.FIREBASE_CONFIG;
+  const configured = Boolean(cfg && cfg.apiKey && !/YOUR_/.test(cfg.apiKey));
+  let auth = null;
+  let db = null;
+  let user = null;
+  let unsubBookings = null;
+  let bookings = []; // raw docs of current user
+
+  const isBinus = (email) => (email || '').toLowerCase().endsWith(ALLOWED_DOMAIN);
+  const userEmail = (u) => u.email || ((u.providerData || []).find((p) => p && p.email) || {}).email || '';
+
+  function slotKey(room, date, time, seat) {
+    return [room, date, time, seat].join('|').replace(/\//g, '_');
+  }
+
+  // ---- Auth UI ----
+  function setLoginUI({ status = '', error = '' } = {}) {
+    $('login-status').textContent = status;
+    $('login-error').textContent = error;
+  }
+
+  function setAuthMode(mode) {
+    ['login', 'register', 'verify'].forEach((m) => $(`auth-${m}`).classList.toggle('hidden', m !== mode));
+    $('screen-login').dataset.mode = mode;
+    setLoginUI();
+    $('screen-login').scrollTop = 0;
+  }
+
+  const setBusy = (btn, busy, label) => {
+    btn.disabled = busy;
+    if (label) btn.textContent = busy ? 'Please wait…' : label;
+  };
+
+  function authError(err) {
+    switch (err && err.code) {
+      case 'auth/invalid-credential':
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-login-credentials':
+        return 'Wrong email or password.';
+      case 'auth/email-already-in-use':
+        return 'An account with this email already exists. Log in instead.';
+      case 'auth/weak-password':
+        return 'Password is too weak. Use at least 8 characters.';
+      case 'auth/invalid-email':
+        return 'Email address is not valid.';
+      case 'auth/too-many-requests':
+        return 'Too many tries. Wait a moment and try again.';
+      case 'auth/network-request-failed':
+        return 'No internet connection.';
+      case 'auth/operation-not-allowed':
+        return 'Email/password sign-in is not enabled in Firebase yet.';
+      default:
+        return `Something went wrong (${(err && (err.code || err.message)) || 'unknown'}).`;
+    }
+  }
+
+  function initFirebase() {
+    if (!configured || !window.firebase) {
+      setLoginUI({ error: 'Firebase is not set up yet. Fill in firebase-config.js, then reload.' });
+      $('auth-login').querySelectorAll('input,button').forEach((el) => (el.disabled = true));
+      return;
+    }
+    firebase.initializeApp(cfg);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    auth.onAuthStateChanged(handleAuth);
+  }
+
+  async function handleAuth(u) {
+    if (u && !isBinus(userEmail(u))) {
+      await auth.signOut();
+      return;
+    }
+    if (!u) {
+      onSignedOut();
+    } else if (!u.emailVerified) {
+      showVerify(u); // logged in but email not confirmed yet
+    } else {
+      onSignedIn(u);
+    }
+  }
+
+  function showVerify(u) {
+    user = null;
+    $('verify-email').textContent = userEmail(u);
+    setAuthMode('verify');
+    navigateTo('login', { pushHistory: false, force: true });
+  }
+
+  function validEmail(v) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  }
+
+  async function doLogin(e) {
+    e.preventDefault();
+    const email = $('login-email').value.trim().toLowerCase();
+    const pw = $('login-password').value;
+    if (!validEmail(email) || !isBinus(email)) return setLoginUI({ error: `Use your ${ALLOWED_DOMAIN} email.` });
+    if (!pw) return setLoginUI({ error: 'Enter your password.' });
+    setLoginUI({ status: 'Logging in…' });
+    setBusy($('btn-login'), true);
+    try {
+      await auth.signInWithEmailAndPassword(email, pw);
+      $('login-password').value = '';
+      setLoginUI();
+    } catch (err) {
+      setLoginUI({ error: authError(err) });
+    } finally {
+      setBusy($('btn-login'), false);
+    }
+  }
+
+  async function doRegister(e) {
+    e.preventDefault();
+    const name = $('reg-name').value.trim().replace(/\s+/g, ' ');
+    const dob = $('reg-dob').value; // yyyy-mm-dd
+    const email = $('reg-email').value.trim().toLowerCase();
+    const pw = $('reg-password').value;
+    const pw2 = $('reg-password2').value;
+
+    if (name.length < 2) return setLoginUI({ error: 'Enter your full name.' });
+    if (!dob || parseIso(dob) >= startOfToday() || parseIso(dob).getFullYear() < 1920) {
+      return setLoginUI({ error: 'Enter a valid date of birth.' });
+    }
+    if (!validEmail(email)) return setLoginUI({ error: 'Email address is not valid.' });
+    if (!isBinus(email)) return setLoginUI({ error: `Email must end with ${ALLOWED_DOMAIN}.` });
+    if (pw.length < 8) return setLoginUI({ error: 'Password needs at least 8 characters.' });
+    if (pw !== pw2) return setLoginUI({ error: 'Passwords do not match.' });
+
+    setLoginUI({ status: 'Creating account…' });
+    setBusy($('btn-register'), true);
+    try {
+      const cred = await auth.createUserWithEmailAndPassword(email, pw);
+      const u = cred.user;
+      await u.updateProfile({ displayName: name }).catch(() => {});
+      await db.collection('users').doc(u.uid).set({ name, email, dob }, { merge: true }).catch(() => {});
+      await u.sendEmailVerification().catch(() => {});
+      ['reg-password', 'reg-password2'].forEach((id) => ($(id).value = ''));
+      showVerify(u);
+      setLoginUI({ status: 'Account created. We sent you a verification email.' });
+    } catch (err) {
+      setLoginUI({ error: authError(err) });
+    } finally {
+      setBusy($('btn-register'), false);
+    }
+  }
+
+  async function doVerifiedCheck() {
+    const u = auth.currentUser;
+    if (!u) return setAuthMode('login');
+    setLoginUI({ status: 'Checking…' });
+    try {
+      await u.reload();
+      if (u.emailVerified) {
+        await u.getIdToken(true); // refresh so Firestore rules see email_verified
+        setLoginUI();
+        onSignedIn(u);
+      } else {
+        setLoginUI({ error: 'Email is not verified yet. Open the link in your inbox first.' });
+      }
+    } catch (err) {
+      setLoginUI({ error: authError(err) });
+    }
+  }
+
+  async function doResend() {
+    const u = auth.currentUser;
+    if (!u) return;
+    try {
+      await u.sendEmailVerification();
+      setLoginUI({ status: 'Verification email sent again. Check inbox and spam.' });
+    } catch (err) {
+      setLoginUI({ error: authError(err) });
+    }
+  }
+
+  async function doForgot() {
+    const email = $('login-email').value.trim().toLowerCase();
+    if (!validEmail(email) || !isBinus(email)) return setLoginUI({ error: `Type your ${ALLOWED_DOMAIN} email above first.` });
+    try {
+      await auth.sendPasswordResetEmail(email);
+    } catch (err) {
+      if (err.code !== 'auth/user-not-found') return setLoginUI({ error: authError(err) });
+    }
+    setLoginUI({ status: 'If this account exists, a reset link was sent to your email.' });
+  }
+
+  function fillUser(name, email, dob) {
+    const first = (name || email.split('@')[0]).trim().split(/\s+/)[0];
+    document.querySelectorAll('.js-name').forEach((el) => (el.textContent = name || first));
+    document.querySelectorAll('.js-email').forEach((el) => (el.textContent = email));
+    document.querySelectorAll('.js-dob').forEach((el) => (el.textContent = dob ? formatDateLong(parseIso(dob)) : '—'));
+    $('home-greeting').textContent = `Hi, ${first}!`;
+  }
+
+  function onSignedIn(u) {
+    user = u;
+    const email = userEmail(u);
+    fillUser(u.displayName, email, '');
+
+    // Profile record + prefs
+    const userRef = db.collection('users').doc(u.uid);
+    userRef.get().then((snap) => {
+      const data = snap.exists ? snap.data() : {};
+      fillUser(data.name || u.displayName, email, data.dob || '');
+      const p = data.prefs || {};
+      if (p.bookingUpdates) state.bookingUpdates = p.bookingUpdates;
+      if (p.reservationReminders) state.reservationReminders = p.reservationReminders;
+      syncSettings();
+    }).catch(() => {});
+
+    // Live bookings of this account
+    if (unsubBookings) unsubBookings();
+    unsubBookings = db.collection('bookings').where('uid', '==', u.uid).onSnapshot(
+      (snap) => {
+        bookings = snap.docs.map((d) => d.data());
+        renderBookings();
+      },
+      () => showToast('Could not load bookings.')
+    );
+
+    state.history = [];
+    resetBookingDraft();
+    state.myBookingTab = 'upcoming';
+    navigateTo('home', { pushHistory: false });
+  }
+
+  function onSignedOut() {
+    if (unsubBookings) unsubBookings();
+    unsubBookings = null;
+    user = null;
+    bookings = [];
+    state.history = [];
+    closeOverlays();
+    renderBookings();
+    setAuthMode('login');
+    navigateTo('login', { pushHistory: false });
+  }
+
+  // ==================== BOOKING VIEW MODEL ====================
+  function toView(b) {
+    const d = parseIso(b.date);
+    const [s, e] = b.time.split(/\s*-\s*/);
+    const startAt = new Date(d);
+    startAt.setHours(...s.split(':').map(Number), 0, 0);
+    const endAt = new Date(d);
+    endAt.setHours(...e.split(':').map(Number), 0, 0);
+    const status = b.status === 'cancelled' ? 'cancelled' : endAt < new Date() ? 'completed' : 'upcoming';
+    return {
+      ...b,
+      dateObj: d,
+      dateShort: formatDateShort(d),
+      dateCompact: formatDateCompact(d),
+      timeCompact: `${s}-${e}`,
+      timeEnDash: `${s} – ${e}`,
+      start: s,
+      startAt,
+      status
+    };
+  }
+
+  const findView = (id) => {
+    const raw = bookings.find((b) => b.id === id);
+    return raw ? toView(raw) : null;
+  };
+
+  function groups() {
+    const views = bookings.map(toView);
+    return {
+      up: views.filter((v) => v.status === 'upcoming').sort((a, b) => a.startAt - b.startAt),
+      done: views.filter((v) => v.status === 'completed').sort((a, b) => b.startAt - a.startAt),
+      can: views.filter((v) => v.status === 'cancelled').sort((a, b) => b.startAt - a.startAt)
+    };
+  }
+
+  function cardHTML(v) {
+    const up = v.status === 'upcoming';
+    const badge = v.status === 'cancelled'
+      ? '<div class="cancelled-badge">Cancelled</div>'
+      : '<div class="completed-badge">Completed</div>';
+    return `<div class="${up ? 'my-booking-card' : 'my-booking-cancelled-card'}">
+      <div class="my-booking-info">
+        <div class="mb-room">${v.room}</div>
+        <div class="mb-campus">BINUS Alam Sutera</div>
+        <div class="mb-row">▦ ${v.dateShort}</div>
+        <div class="mb-row">◷ ${v.timeEnDash}</div>
+        <div class="mb-seat">▭ ${seatText(v)}</div>
+      </div>
+      ${up ? '<div class="qr-code-90" data-qr aria-label="Booking QR Code"></div>' : badge}
+      <div class="mb-booking-id">Booking ID: ${v.id}</div>
+      ${up ? `<div class="mb-actions">
+        <button type="button" class="btn-mb-details" data-act="details" data-id="${v.id}">View Details</button>
+        <button type="button" class="btn-mb-cancel" data-act="cancel" data-id="${v.id}">Cancel Booking</button>
+      </div>` : ''}
+    </div>`;
+  }
+
+  function fillList(el, list, emptyText) {
+    el.innerHTML = list.length ? list.map(cardHTML).join('') : `<div class="empty-state-card"><p>${emptyText}</p></div>`;
+    el.querySelectorAll('[data-qr]').forEach((q) => renderQR(q, 10));
+  }
+
+  function renderBookings() {
+    const g = groups();
+    $('tab-upcoming').textContent = `Upcoming (${g.up.length})`;
+    $('tab-completed').textContent = `Completed (${g.done.length})`;
+    $('tab-cancelled').textContent = `Cancelled (${g.can.length})`;
+    fillList($('list-upcoming'), g.up, 'No upcoming bookings.');
+    fillList($('list-completed'), g.done, 'No completed bookings yet.');
+    fillList($('list-cancelled'), g.can, 'No cancelled bookings yet.');
+    renderHome(g.up);
+    renderHistory(g);
+    if (state.currentScreen === 'booking-details') syncBookingDetails();
+  }
+
+  function renderHome(up) {
+    const list = $('home-upcoming-list');
+    if (!up.length) {
+      list.innerHTML = '<p class="home-empty">No upcoming reservations yet.<br />Pick a facility above to book a seat.</p>';
+      return;
+    }
+    const today = startOfToday();
+    list.innerHTML = up.map((v) => `
+      <button type="button" class="upcoming-reserv-card" data-id="${v.id}">
+        <div class="upcoming-clock-icon">
+          <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
+          <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
+        </div>
+        <div class="upcoming-reserv-text">
+          <div class="upcoming-reserv-name">${FACILITY[v.kind][0]}</div>
+          <div class="upcoming-reserv-time">${sameDay(v.dateObj, today) ? 'Today' : v.dateShort}, ${v.timeCompact}</div>
+          <div class="upcoming-reserv-seat">${seatText(v)}</div>
+        </div>
+        <div class="upcoming-next-icon"><img src="assets/next-arrow.svg" alt="" /></div>
+      </button>`).join('');
+  }
+
+  function renderHistory(g) {
+    const line = (v) => `<div class="history-cancelled-record">
+      <p>${v.room} · ${seatText(v)}</p><p>${v.dateShort} · ${v.timeEnDash}</p><p>Booking ID: ${v.id}</p></div>`;
+    $('hist-completed').innerHTML = g.done.length ? g.done.map(line).join('') : '<p class="section-card-desc">No completed bookings yet.</p>';
+    $('hist-cancelled').innerHTML = g.can.length ? g.can.map(line).join('') : '<p class="section-card-desc">No cancelled bookings yet.</p>';
+  }
+
   // ==================== NAVIGATION & FOOTER ====================
   function updateFooter(mode) {
     if (mode === 'none') {
@@ -150,49 +475,42 @@
       return;
     }
     footerEl.classList.remove('hidden');
-
     footerItems.home.classList.toggle('active', mode === 'home');
     footerItems['my-booking'].classList.toggle('active', mode === 'my-booking');
     footerItems.profile.classList.toggle('active', mode === 'profile');
-
     footerIcons.home.src = mode === 'home' ? 'assets/home-active.svg' : 'assets/home-inactive.svg';
     footerIcons['my-booking'].src = mode === 'my-booking' ? 'assets/booking-active.svg' : 'assets/booking-inactive.svg';
     footerIcons.profile.src = mode === 'profile' ? 'assets/profile-active.svg' : 'assets/profile-inactive.svg';
   }
 
   function navigateTo(screenId, options = {}) {
-    const { pushHistory = true, dissolve = false } = options;
+    const { pushHistory = true, dissolve = false, force = false } = options;
+    if (!user && screenId !== 'login') return; // must sign in first
+    if (force && screenId === state.currentScreen) return;
     if (screenId === state.currentScreen) {
       if (screenId === 'my-booking') syncMyBookingView();
       return;
     }
 
-    const prevEl = document.getElementById(`screen-${state.currentScreen}`);
-    const nextEl = document.getElementById(`screen-${screenId}`);
+    const prevEl = $(`screen-${state.currentScreen}`);
+    const nextEl = $(`screen-${screenId}`);
     if (!nextEl) return;
 
-    if (pushHistory) {
-      state.history.push(state.currentScreen);
-    }
-
-    if (prevEl) {
-      prevEl.classList.remove('active', 'dissolve-enter');
-    }
+    if (pushHistory) state.history.push(state.currentScreen);
+    if (prevEl) prevEl.classList.remove('active', 'dissolve-enter');
 
     state.currentScreen = screenId;
     appEl.dataset.activeScreen = screenId;
 
-    // Screen-specific sync before reveal
     if (screenId === 'select-date') renderCalendar();
     if (screenId === 'choose-time') syncChooseTime();
-    if (screenId === 'seat-selection') syncSeatSelection();
-    if (screenId === 'seat-map') syncSeatMap();
-    if (screenId === 'rooms') syncRooms();
+    if (screenId === 'seat-selection') withLive(syncSeatSelection, screenId);
+    if (screenId === 'seat-map') withLive(syncSeatMap, screenId);
+    if (screenId === 'rooms') withLive(syncRooms, screenId);
     if (screenId === 'summary') syncSummary();
     if (screenId === 'confirmation') syncConfirmation();
     if (screenId === 'my-booking') syncMyBookingView();
     if (screenId === 'booking-details') syncBookingDetails();
-    if (screenId === 'reservation-history') syncReservationHistory();
     if (screenId === 'settings') syncSettings();
 
     nextEl.classList.add('active');
@@ -211,31 +529,57 @@
     navigateTo(prev, { pushHistory: false });
   }
 
-  // ==================== BOOKING FLOW RESET ====================
+  // ==================== BOOKING FLOW ====================
   function resetBookingDraft(roomName, kind = 'classroom') {
     state.kind = kind;
     appEl.dataset.kind = kind;
     state.selectedRoom = roomName || 'Classroom C0301';
-    state.calYear = 2026;
-    state.calMonth = 11;
+    const t = new Date();
+    state.calYear = t.getFullYear();
+    state.calMonth = t.getMonth();
     state.selectedDateObj = null;
     state.selectedTime = null;
     state.selectedSeat = null;
     state.bookingNote = '';
-    const noteEl = document.getElementById('booking-note-input');
+    state.liveSlots = [];
+    const noteEl = $('booking-note-input');
     if (noteEl) noteEl.value = '';
   }
 
-  // ==================== SCREEN 3: CALENDAR ====================
-  function renderCalendar() {
-    const monthLabel = document.getElementById('cal-month-label');
-    const grid = document.getElementById('cal-days-grid');
-    const selectedDisplay = document.getElementById('selected-date-display');
-    const continueBtn = document.getElementById('btn-date-continue');
+  // Load seats already taken for the chosen date + time, then (re)draw the screen
+  async function withLive(syncFn, screenId) {
+    state.liveSlots = [];
+    if (screenId === 'seat-selection') renderSeatGrid();
+    syncFn();
+    if (!db || !state.selectedTime) return;
+    try {
+      const snap = await db.collection('slots')
+        .where('date', '==', isoDate(selDate()))
+        .where('time', '==', state.selectedTime)
+        .get();
+      state.liveSlots = snap.docs.map((d) => d.data());
+    } catch (e) {
+      state.liveSlots = [];
+    }
+    if (state.currentScreen !== screenId) return;
+    // drop a selection that just got taken
+    if (state.selectedSeat && state.selectedSeat !== 'Room' && liveSeats().has(state.selectedSeat)) state.selectedSeat = null;
+    if (state.selectedSeat === 'Room' && liveRooms().has(state.selectedRoom)) state.selectedSeat = null;
+    if (screenId === 'seat-selection') renderSeatGrid();
+    syncFn();
+  }
 
-    monthLabel.textContent = `${MONTHS[state.calMonth]} ${state.calYear}`;
+  const liveSeats = () => new Set(state.liveSlots.filter((s) => s.room === state.selectedRoom && s.seat !== 'Room').map((s) => s.seat));
+  const liveRooms = () => new Set(state.liveSlots.filter((s) => s.seat === 'Room').map((s) => s.room));
+
+  // ---- Calendar ----
+  function renderCalendar() {
+    const grid = $('cal-days-grid');
+    const continueBtn = $('btn-date-continue');
+    $('cal-month-label').textContent = `${MONTHS[state.calMonth]} ${state.calYear}`;
     grid.innerHTML = '';
 
+    const today = startOfToday();
     const firstDay = new Date(state.calYear, state.calMonth, 1).getDay();
     const daysInMonth = new Date(state.calYear, state.calMonth + 1, 0).getDate();
     const daysInPrevMonth = new Date(state.calYear, state.calMonth, 0).getDate();
@@ -252,66 +596,71 @@
         btn.disabled = true;
       } else if (i < firstDay + daysInMonth) {
         const day = i - firstDay + 1;
+        const date = new Date(state.calYear, state.calMonth, day);
         btn.textContent = String(day);
-        if (
-          state.selectedDateObj &&
-          state.selectedDateObj.getFullYear() === state.calYear &&
-          state.selectedDateObj.getMonth() === state.calMonth &&
-          state.selectedDateObj.getDate() === day
-        ) {
-          btn.classList.add('selected');
+        if (date < today) {
+          btn.classList.add('other-month');
+          btn.disabled = true;
+        } else {
+          if (state.selectedDateObj && sameDay(state.selectedDateObj, date)) btn.classList.add('selected');
+          btn.addEventListener('click', () => {
+            if (!state.selectedDateObj || !sameDay(state.selectedDateObj, date)) {
+              state.selectedTime = null;
+              state.selectedSeat = null;
+            }
+            state.selectedDateObj = date;
+            renderCalendar();
+          });
         }
-        btn.addEventListener('click', () => {
-          state.selectedDateObj = new Date(state.calYear, state.calMonth, day);
-          renderCalendar();
-        });
       } else {
         btn.textContent = String(i - (firstDay + daysInMonth) + 1);
         btn.classList.add('other-month');
         btn.disabled = true;
       }
-
       grid.appendChild(btn);
     }
 
     if (state.selectedDateObj) {
-      selectedDisplay.textContent = formatDateLong(state.selectedDateObj);
+      $('selected-date-display').textContent = formatDateLong(state.selectedDateObj);
       continueBtn.disabled = false;
       continueBtn.classList.remove('disabled');
     } else {
-      selectedDisplay.textContent = '';
+      $('selected-date-display').textContent = '';
       continueBtn.disabled = true;
       continueBtn.classList.add('disabled');
     }
   }
 
-  // ==================== SCREEN 4: CHOOSE TIME ====================
+  // ---- Time ----
   function syncChooseTime() {
-    const titleEl = document.getElementById('choose-time-date-title');
-    const dateObj = state.selectedDateObj || new Date(2026, 11, 2);
-    titleEl.textContent = formatDateLong(dateObj);
-
+    const d = selDate();
+    $('choose-time-date-title').textContent = formatDateLong(d);
+    const now = new Date();
     const slotButtons = document.querySelectorAll('#time-slots-list .time-slot-card.available');
     slotButtons.forEach((btn) => {
+      const [h, m] = btn.dataset.time.split(/\s*-\s*/)[0].split(':').map(Number);
+      const start = new Date(d);
+      start.setHours(h, m, 0, 0);
+      const past = start <= now;
+      btn.disabled = past;
+      btn.classList.toggle('time-past', past);
+      if (past && state.selectedTime === btn.dataset.time) state.selectedTime = null;
       btn.classList.toggle('selected', btn.dataset.time === state.selectedTime);
     });
-
-    const continueBtn = document.getElementById('btn-time-continue');
     const hasTime = Boolean(state.selectedTime);
+    const continueBtn = $('btn-time-continue');
     continueBtn.disabled = !hasTime;
     continueBtn.classList.toggle('disabled', !hasTime);
   }
 
-  // ==================== SCREEN 5: SEAT SELECTION ====================
+  // ---- Classroom seat grid ----
   function renderSeatGrid() {
-    const grid = document.getElementById('seat-grid');
+    const grid = $('seat-grid');
+    const taken = liveSeats();
     grid.innerHTML = '';
-    const rows = ['A', 'B', 'C', 'D'];
-
-    for (const r of rows) {
+    for (const r of ['A', 'B', 'C', 'D']) {
       const rowEl = document.createElement('div');
       rowEl.className = 'seat-row';
-
       const rowLabel = document.createElement('span');
       rowLabel.className = 'seat-row-label';
       rowLabel.textContent = r;
@@ -320,19 +669,14 @@
       for (let sec = 0; sec < 3; sec++) {
         const secEl = document.createElement('div');
         secEl.className = 'seat-section';
-
         for (let offset = 1; offset <= 4; offset++) {
-          const num = sec * 4 + offset;
-          const seatId = `${r}${num}`;
-          const isBooked = BOOKED_SEATS.has(seatId);
-
+          const seatId = `${r}${sec * 4 + offset}`;
           const tile = document.createElement('button');
           tile.type = 'button';
           tile.className = 'seat-tile';
           tile.dataset.seat = seatId;
           tile.textContent = seatId;
-
-          if (isBooked) {
+          if (BOOKED_SEATS.has(seatId) || taken.has(seatId)) {
             tile.classList.add('booked');
             tile.disabled = true;
           } else {
@@ -341,51 +685,31 @@
               syncSeatSelection();
             });
           }
-
           secEl.appendChild(tile);
         }
-
         rowEl.appendChild(secEl);
       }
-
       grid.appendChild(rowEl);
     }
   }
 
   function syncSeatSelection() {
-    const dateObj = state.selectedDateObj || new Date(2026, 11, 2);
-    const timeCompact = (state.selectedTime || '15:00 - 16:00').replace(/\s*-\s*/, '-');
+    const timeCompact = (state.selectedTime || '').replace(/\s*-\s*/, '-');
+    $('seat-info-room').textContent = state.selectedRoom;
+    $('seat-info-date').textContent = `Date: ${formatDateShort(selDate())}`;
+    $('seat-info-time').textContent = `Time: ${timeCompact}`;
 
-    document.getElementById('seat-info-room').textContent = state.selectedRoom;
-    document.getElementById('seat-info-date').textContent = `Date: ${formatDateShort(dateObj)}`;
-    document.getElementById('seat-info-time').textContent = `Time: ${timeCompact}`;
-
-    const tiles = document.querySelectorAll('#seat-grid .seat-tile');
-    tiles.forEach((tile) => {
-      const id = tile.dataset.seat;
-      tile.classList.remove('selected', 'c3-initial');
-      if (state.selectedSeat === id) {
-        tile.classList.add('selected');
-      } else if (id === 'C3' && !state.selectedSeat) {
-        // Matches Figma 05 Classroom Seat Selection initial state where C3 is highlighted as clickable slot
-        tile.classList.add('c3-initial');
-      }
+    document.querySelectorAll('#seat-grid .seat-tile').forEach((tile) => {
+      tile.classList.toggle('selected', state.selectedSeat === tile.dataset.seat);
     });
 
-    const valEl = document.getElementById('selected-seat-value');
-    const continueBtn = document.getElementById('btn-seat-continue');
-    if (state.selectedSeat) {
-      valEl.textContent = state.selectedSeat;
-      continueBtn.disabled = false;
-      continueBtn.classList.remove('disabled');
-    } else {
-      valEl.textContent = '';
-      continueBtn.disabled = true;
-      continueBtn.classList.add('disabled');
-    }
+    const btn = $('btn-seat-continue');
+    $('selected-seat-value').textContent = state.selectedSeat || '';
+    btn.disabled = !state.selectedSeat;
+    btn.classList.toggle('disabled', !state.selectedSeat);
   }
 
-  // ==================== LAB / AUDITORIUM / LKC SEAT MAPS ====================
+  // ---- Lab / Auditorium / LKC seat maps ----
   const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
   const BOOKED_MAP = {
     lab: ['L9', 'R5', 'R12'],
@@ -394,7 +718,7 @@
   };
 
   function seatBtn(id, label = id) {
-    const off = BOOKED_MAP[state.kind].includes(id);
+    const off = BOOKED_MAP[state.kind].includes(id) || liveSeats().has(id);
     const cls = off ? 'booked' : state.selectedSeat === id ? 'selected' : '';
     return `<button type="button" class="seat-tile ${cls}" data-seat="${id}" title="${id}" aria-label="Seat ${id}" ${off ? 'disabled' : ''}>${label}</button>`;
   }
@@ -423,36 +747,38 @@
   }
 
   function syncSeatMap() {
-    const d = state.selectedDateObj || new Date(2026, 11, 2);
-    document.getElementById('map-room').textContent = state.selectedRoom;
-    document.getElementById('map-when').textContent = `Date: ${formatDateShort(d)} • Time: ${state.selectedTime}`;
-    document.getElementById('map-area').innerHTML = mapHTML();
-    document.getElementById('map-value').textContent = state.selectedSeat || '';
-    const btn = document.getElementById('btn-map-continue');
+    $('map-room').textContent = state.selectedRoom;
+    $('map-when').textContent = `Date: ${formatDateShort(selDate())} • Time: ${state.selectedTime || ''}`;
+    const area = $('map-area');
+    const keep = area.scrollTop;
+    area.innerHTML = mapHTML();
+    area.scrollTop = keep;
+    $('map-value').textContent = state.selectedSeat || '';
+    const btn = $('btn-map-continue');
     btn.disabled = !state.selectedSeat;
     btn.classList.toggle('disabled', !state.selectedSeat);
   }
 
-  // ==================== MEETING / DISCUSSION ROOMS ====================
+  // ---- Meeting / Discussion rooms ----
   function syncRooms() {
     const meeting = state.kind === 'meeting';
     const type = meeting ? 'Meeting Room' : 'Discussion Room';
-    const booked = meeting ? [2] : [3, 7];
-    document.getElementById('rooms-title').textContent = `${type} (${meeting ? 2 : 9} Rooms)`;
-    const d = state.selectedDateObj || new Date(2026, 11, 2);
-    document.getElementById('rooms-info').textContent = `${formatDateShort(d)} • ${state.selectedTime}`;
+    const demoBooked = meeting ? [2] : [3, 7];
+    const taken = liveRooms();
+    $('rooms-title').textContent = `${type} (${meeting ? 2 : 9} Rooms)`;
+    $('rooms-info').textContent = `${formatDateShort(selDate())} • ${state.selectedTime || ''}`;
     const seats = (meeting ? ['A1', 'A2', 'A3', 'B1', 'B2', 'B3'] : range(6)).map((s) => `<em>${s}</em>`).join('');
-    document.getElementById('rooms-list').innerHTML = range(meeting ? 2 : 9)
+    $('rooms-list').innerHTML = range(meeting ? 2 : 9)
       .map((i) => {
         const name = `${type} ${i}`;
-        const off = booked.includes(i);
+        const off = demoBooked.includes(i) || taken.has(name);
         const sel = state.selectedSeat && state.selectedRoom === name;
         return `<button type="button" class="venue-card room ${sel ? 'selected' : ''}" data-pick="${name}" ${off ? 'disabled' : ''}>
           <b>${name}</b><small>${off ? 'Has already been booked' : 'Available'} · 6 seats</small>
           <span class="mini-seats">${seats}</span></button>`;
       })
       .join('');
-    const btn = document.getElementById('btn-room-continue');
+    const btn = $('btn-room-continue');
     btn.disabled = !state.selectedSeat;
     btn.classList.toggle('disabled', !state.selectedSeat);
   }
@@ -464,192 +790,222 @@
         navigateTo('select-date');
       });
     });
-    document.getElementById('map-area').addEventListener('click', (e) => {
+    $('map-area').addEventListener('click', (e) => {
       const tile = e.target.closest('[data-seat]');
-      if (!tile) return;
+      if (!tile || tile.disabled) return;
       state.selectedSeat = tile.dataset.seat;
       syncSeatMap();
     });
-    document.getElementById('rooms-list').addEventListener('click', (e) => {
+    $('rooms-list').addEventListener('click', (e) => {
       const card = e.target.closest('[data-pick]');
-      if (!card) return;
+      if (!card || card.disabled) return;
       state.selectedRoom = card.dataset.pick;
       state.selectedSeat = 'Room';
       syncRooms();
     });
     ['btn-map-continue', 'btn-room-continue'].forEach((id) => {
-      document.getElementById(id).addEventListener('click', () => {
+      $(id).addEventListener('click', () => {
         if (state.selectedSeat) navigateTo('summary');
       });
     });
-    document.getElementById('btn-reserve-another').addEventListener('click', () => {
-      navigateTo(FACILITY[state.activeBooking.kind][1]);
+    $('btn-reserve-another').addEventListener('click', () => {
+      navigateTo(FACILITY[state.kind][1]);
     });
   }
 
-  // ==================== SCREEN 6 & 7: SUMMARY & CONFIRMATION ====================
+  // ---- Summary / Confirmation ----
   function syncSummary() {
-    const dateObj = state.selectedDateObj || new Date(2026, 11, 2);
-    const timeCompact = (state.selectedTime || '15:00 - 16:00').replace(/\s*-\s*/, '-');
-
-    document.getElementById('summary-facility').textContent = state.selectedRoom;
-    document.getElementById('summary-date').textContent = formatDateShort(dateObj);
-    document.getElementById('summary-time').textContent = timeCompact;
-    document.getElementById('summary-seat').textContent = isRoomKind(state.kind) ? 'Whole room (6 seats)' : state.selectedSeat || 'C3';
+    $('summary-facility').textContent = state.selectedRoom;
+    $('summary-date').textContent = formatDateShort(selDate());
+    $('summary-time').textContent = (state.selectedTime || '').replace(/\s*-\s*/, '-');
+    $('summary-seat').textContent = isRoomKind(state.kind) ? 'Whole room (6 seats)' : state.selectedSeat || '';
   }
 
   function syncConfirmation() {
-    const b = state.activeBooking;
-    document.getElementById('confirm-booking-id').textContent = b.id;
-    document.getElementById('confirm-room').textContent = b.room;
-    document.getElementById('confirm-date').textContent = b.dateShort;
-    document.getElementById('confirm-time').textContent = b.timeCompact;
-    document.getElementById('confirm-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
+    const b = findView(state.lastBookingId);
+    if (!b) return;
+    $('confirm-booking-id').textContent = b.id;
+    $('confirm-room').textContent = b.room;
+    $('confirm-date').textContent = b.dateShort;
+    $('confirm-time').textContent = b.timeCompact;
+    $('confirm-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
   }
 
-  // ==================== SCREEN 8 & 9: MY BOOKING & DETAILS ====================
+  async function confirmBooking() {
+    if (state.saving || !user || !db) return;
+    const date = isoDate(selDate());
+    const { selectedTime: time, selectedRoom: room, selectedSeat: seat, kind } = state;
+    if (!time || !seat) return;
+
+    const id = `US-${date.replace(/-/g, '')}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+    const slotRef = db.collection('slots').doc(slotKey(room, date, time, isRoomKind(kind) ? 'Room' : seat));
+    const bookRef = db.collection('bookings').doc(id);
+    const btn = $('btn-confirm-booking');
+    state.saving = true;
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    try {
+      await db.runTransaction(async (tx) => {
+        const taken = await tx.get(slotRef);
+        if (taken.exists) throw new Error('TAKEN');
+        tx.set(slotRef, { uid: user.uid, bookingId: id, room, date, time, seat: isRoomKind(kind) ? 'Room' : seat });
+        tx.set(bookRef, {
+          id, uid: user.uid, email: userEmail(user), kind, room, date, time,
+          seat: isRoomKind(kind) ? 'Room' : seat,
+          note: $('booking-note-input').value.trim(),
+          status: 'upcoming',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      });
+      // snapshot listener may arrive a moment later; make sure confirmation has data
+      if (!bookings.some((b) => b.id === id)) {
+        bookings.push({ id, uid: user.uid, kind, room, date, time, seat: isRoomKind(kind) ? 'Room' : seat, status: 'upcoming' });
+        renderBookings();
+      }
+      state.lastBookingId = id;
+      navigateTo('confirmation');
+    } catch (err) {
+      if (err.message === 'TAKEN' || /permission|already/i.test(err.message || '')) {
+        showToast('That seat was just taken. Pick another one.');
+        goBack();
+      } else {
+        showToast('Could not save booking. Try again.');
+      }
+    } finally {
+      state.saving = false;
+      btn.disabled = false;
+      btn.textContent = 'Confirm Booking';
+    }
+  }
+
+  // ==================== MY BOOKING / DETAILS ====================
   function setMyBookingTab(tabName) {
     state.myBookingTab = tabName;
-    document.querySelectorAll('.booking-tab').forEach((tab) => {
-      tab.classList.toggle('active', tab.dataset.tab === tabName);
-    });
-    document.getElementById('panel-upcoming').classList.toggle('active', tabName === 'upcoming');
-    document.getElementById('panel-completed').classList.toggle('active', tabName === 'completed');
-    document.getElementById('panel-cancelled').classList.toggle('active', tabName === 'cancelled');
+    document.querySelectorAll('.booking-tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === tabName));
+    ['upcoming', 'completed', 'cancelled'].forEach((t) => $(`panel-${t}`).classList.toggle('active', tabName === t));
   }
 
   function syncMyBookingView() {
-    const b = state.activeBooking;
-    const tabUpcoming = document.getElementById('tab-upcoming');
-    tabUpcoming.textContent = state.upcomingVisible ? 'Upcoming (1)' : 'Upcoming (0)';
-
-    // Upcoming card vs empty state
-    document.getElementById('upcoming-booking-card').classList.toggle('hidden', !state.upcomingVisible);
-    document.getElementById('upcoming-empty-state').classList.toggle('hidden', state.upcomingVisible);
-
-    document.getElementById('mb-upcoming-room').textContent = b.room;
-    document.getElementById('mb-upcoming-date').textContent = `▦ ${b.dateShort}`;
-    document.getElementById('mb-upcoming-time').textContent = `◷ ${b.timeEnDash}`;
-    document.getElementById('mb-upcoming-seat').textContent = `▭ ${seatText(b)}`;
-    document.getElementById('mb-upcoming-id').textContent = `Booking ID: ${b.id}`;
-
-    // Cancelled card vs empty state
-    document.getElementById('cancelled-booking-card').classList.toggle('hidden', !state.cancelledVisible);
-    document.getElementById('cancelled-empty-state').classList.toggle('hidden', state.cancelledVisible);
-
-    document.getElementById('mb-cancelled-room').textContent = b.room;
-    document.getElementById('mb-cancelled-date').textContent = `▦ ${b.dateShort}`;
-    document.getElementById('mb-cancelled-time').textContent = `◷ ${b.timeEnDash}`;
-    document.getElementById('mb-cancelled-seat').textContent = `▭ ${seatText(b)}`;
-    document.getElementById('mb-cancelled-id').textContent = `Booking ID: ${b.id}`;
-
+    renderBookings();
     setMyBookingTab(state.myBookingTab);
-    syncHomeCard();
-  }
-
-  function syncHomeCard() {
-    const b = state.activeBooking;
-    const card = document.getElementById('home-upcoming-classroom');
-    card.classList.toggle('hidden', !state.upcomingVisible);
-    card.querySelector('.upcoming-reserv-name').textContent = FACILITY[b.kind][0];
-    card.querySelector('.upcoming-reserv-time').textContent = `${b.dateShort}, ${b.timeCompact}`;
-    card.querySelector('.upcoming-reserv-seat').textContent = seatText(b);
   }
 
   function syncBookingDetails() {
-    const b = state.activeBooking;
-    document.getElementById('bd-id').textContent = b.id;
-    document.getElementById('bd-room').textContent = b.room;
-    document.getElementById('bd-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
-    document.getElementById('bd-facility').textContent = FACILITY[b.kind][0];
-    document.getElementById('bd-date').textContent = b.dateShort;
-    document.getElementById('bd-time').textContent = b.timeCompact;
-  }
-
-  function syncReservationHistory() {
-    const b = state.activeBooking;
-    document.getElementById('history-cancelled-empty').classList.toggle('hidden', state.cancelledVisible);
-    document.getElementById('history-cancelled-record').classList.toggle('hidden', !state.cancelledVisible);
-
-    document.getElementById('hist-line-1').textContent = `${b.room} · ${seatText(b)}`;
-    document.getElementById('hist-line-2').textContent = `${b.dateShort} · ${b.timeEnDash}`;
-    document.getElementById('hist-line-3').textContent = `Booking ID: ${b.id}`;
+    const b = findView(state.selectedBookingId);
+    if (!b) return;
+    $('bd-id').textContent = b.id;
+    $('bd-room').textContent = b.room;
+    $('bd-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
+    $('bd-facility').textContent = FACILITY[b.kind][0];
+    $('bd-date').textContent = b.dateShort;
+    $('bd-time').textContent = b.timeCompact;
+    $('bd-redeem').textContent = `Redeem before ${b.start}`;
+    const pill = $('bd-pill');
+    pill.textContent = b.status[0].toUpperCase() + b.status.slice(1);
+    pill.className = `upcoming-pill pill-${b.status}`;
+    const up = b.status === 'upcoming';
+    $('bd-qr-section').classList.toggle('hidden', !up);
+    $('btn-bd-cancel').classList.toggle('hidden', !up);
   }
 
   function syncSettings() {
-    document.getElementById('val-booking-updates').textContent = state.bookingUpdates;
-    document.getElementById('val-reservation-reminders').textContent = state.reservationReminders;
+    $('val-booking-updates').textContent = state.bookingUpdates;
+    $('val-reservation-reminders').textContent = state.reservationReminders;
+  }
+
+  function savePrefs() {
+    if (!db || !user) return;
+    db.collection('users').doc(user.uid).set({
+      prefs: { bookingUpdates: state.bookingUpdates, reservationReminders: state.reservationReminders }
+    }, { merge: true }).catch(() => showToast('Could not save settings.'));
   }
 
   // ==================== OVERLAYS ====================
   function openOverlay(dialogEl) {
     modalBackdrop.classList.remove('hidden');
-    dialogCancelConfirm.classList.add('hidden');
-    dialogCancelSuccess.classList.add('hidden');
-    dialogLogoutConfirm.classList.add('hidden');
+    [dialogCancelConfirm, dialogCancelSuccess, dialogLogoutConfirm].forEach((d) => d.classList.add('hidden'));
     dialogEl.classList.remove('hidden');
   }
 
   function closeOverlays() {
     modalBackdrop.classList.add('hidden');
-    dialogCancelConfirm.classList.add('hidden');
-    dialogCancelSuccess.classList.add('hidden');
-    dialogLogoutConfirm.classList.add('hidden');
+    [dialogCancelConfirm, dialogCancelSuccess, dialogLogoutConfirm].forEach((d) => d.classList.add('hidden'));
   }
 
-  function openCancelDialog(fromMyBooking) {
-    state.fromMyBooking = fromMyBooking;
-    const b = state.activeBooking;
-    document.getElementById('dialog-cancel-subtitle').textContent =
-      `${b.room} · ${seatText(b)} · ${b.dateCompact}, ${b.timeCompact}`;
+  function openCancelDialog(id) {
+    const b = findView(id);
+    if (!b) return;
+    state.cancelId = id;
+    $('dialog-cancel-subtitle').textContent = `${b.room} · ${seatText(b)} · ${b.dateCompact}, ${b.timeCompact}`;
     openOverlay(dialogCancelConfirm);
+  }
+
+  async function cancelBooking() {
+    const b = findView(state.cancelId);
+    if (!b || !db) return;
+    const btn = $('btn-yes-cancel');
+    btn.disabled = true;
+    try {
+      const batch = db.batch();
+      batch.update(db.collection('bookings').doc(b.id), {
+        status: 'cancelled',
+        cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      batch.delete(db.collection('slots').doc(slotKey(b.room, b.date, b.time, b.seat)));
+      await batch.commit();
+      // reflect instantly, listener will confirm
+      const raw = bookings.find((x) => x.id === b.id);
+      if (raw) raw.status = 'cancelled';
+      renderBookings();
+      openOverlay(dialogCancelSuccess);
+    } catch (e) {
+      closeOverlays();
+      showToast('Could not cancel. Try again.');
+    } finally {
+      btn.disabled = false;
+    }
   }
 
   // ==================== EVENT WIRING ====================
   function bindEvents() {
-    // Generic [data-nav] buttons
+    $('form-login').addEventListener('submit', doLogin);
+    $('form-register').addEventListener('submit', doRegister);
+    $('btn-show-register').addEventListener('click', () => setAuthMode('register'));
+    $('btn-show-login').addEventListener('click', () => setAuthMode('login'));
+    $('btn-forgot').addEventListener('click', doForgot);
+    $('btn-verified').addEventListener('click', doVerifiedCheck);
+    $('btn-resend').addEventListener('click', doResend);
+    $('btn-verify-other').addEventListener('click', () => auth && auth.signOut());
+
     document.querySelectorAll('[data-nav]').forEach((el) => {
       el.addEventListener('click', () => {
         const target = el.dataset.nav;
-        if (target === 'classroom-detail') {
-          resetBookingDraft('Classroom C0301');
-        }
-        if (target === 'my-booking') {
-          state.myBookingTab = 'upcoming';
-        }
+        if (target === 'classroom-detail') resetBookingDraft('Classroom C0301');
+        if (target === 'my-booking') state.myBookingTab = 'upcoming';
         navigateTo(target);
       });
     });
 
-    // Generic back buttons
-    document.querySelectorAll('[data-action="back"]').forEach((el) => {
-      el.addEventListener('click', goBack);
-    });
+    document.querySelectorAll('[data-action="back"]').forEach((el) => el.addEventListener('click', goBack));
+    $('btn-my-booking-back').addEventListener('click', () => navigateTo('home'));
 
-    // My Booking back button goes directly to Home (per Figma 111:6683 / 111:6714 / 111:6717)
-    document.getElementById('btn-my-booking-back').addEventListener('click', () => {
-      navigateTo('home');
-    });
-
-    // Footer navigation
     document.querySelectorAll('[data-footer-nav]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const dest = btn.dataset.footerNav;
-        if (dest === 'my-booking') {
-          state.myBookingTab = 'upcoming';
-        }
+        if (dest === 'my-booking') state.myBookingTab = 'upcoming';
         navigateTo(dest);
       });
     });
 
-    // Home: Library reservation cards
-    document.querySelectorAll('[data-upcoming-library]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        showToast('Main Library · Today, 13:00 - 15:00 · Seat C3');
-      });
+    // Home: tap upcoming card -> details
+    $('home-upcoming-list').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-id]');
+      if (!card) return;
+      state.selectedBookingId = card.dataset.id;
+      navigateTo('booking-details');
     });
 
-    // Classroom Detail: Room selection
     document.querySelectorAll('.room-select-card.available').forEach((btn) => {
       btn.addEventListener('click', () => {
         resetBookingDraft(btn.dataset.room);
@@ -657,165 +1013,95 @@
       });
     });
 
-    // Calendar month nav
-    document.getElementById('cal-prev-month').addEventListener('click', () => {
-      if (state.calMonth === 0) {
-        state.calMonth = 11;
-        state.calYear -= 1;
-      } else {
-        state.calMonth -= 1;
-      }
+    $('cal-prev-month').addEventListener('click', () => {
+      if (state.calMonth === 0) { state.calMonth = 11; state.calYear -= 1; } else state.calMonth -= 1;
+      renderCalendar();
+    });
+    $('cal-next-month').addEventListener('click', () => {
+      if (state.calMonth === 11) { state.calMonth = 0; state.calYear += 1; } else state.calMonth += 1;
       renderCalendar();
     });
 
-    document.getElementById('cal-next-month').addEventListener('click', () => {
-      if (state.calMonth === 11) {
-        state.calMonth = 0;
-        state.calYear += 1;
-      } else {
-        state.calMonth += 1;
-      }
-      renderCalendar();
-    });
-
-    // Select Date Continue (200ms dissolve to Choose Time)
-    document.getElementById('btn-date-continue').addEventListener('click', () => {
+    $('btn-date-continue').addEventListener('click', () => {
       if (!state.selectedDateObj) return;
       navigateTo('choose-time', { dissolve: true });
     });
 
-    // Choose Time slot clicks
     document.querySelectorAll('#time-slots-list .time-slot-card.available').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (btn.disabled) return;
         state.selectedTime = btn.dataset.time;
+        state.selectedSeat = null;
         syncChooseTime();
       });
     });
 
-    // Choose Time Continue
-    document.getElementById('btn-time-continue').addEventListener('click', () => {
+    $('btn-time-continue').addEventListener('click', () => {
       if (!state.selectedTime) return;
       if (state.kind === 'classroom') navigateTo('seat-selection');
       else navigateTo(isRoomKind(state.kind) ? 'rooms' : 'seat-map');
     });
 
-    // Seat Selection Continue
-    document.getElementById('btn-seat-continue').addEventListener('click', () => {
-      if (!state.selectedSeat) return;
-      navigateTo('summary');
+    $('btn-seat-continue').addEventListener('click', () => {
+      if (state.selectedSeat) navigateTo('summary');
     });
 
-    // Summary Confirm Booking
-    document.getElementById('btn-confirm-booking').addEventListener('click', () => {
-      const dateObj = state.selectedDateObj || new Date(2026, 11, 2);
-      const timeRaw = state.selectedTime || '15:00 - 16:00';
-      const y = dateObj.getFullYear();
-      const m = pad2(dateObj.getMonth() + 1);
-      const d = pad2(dateObj.getDate());
-      const isDefaultDec2 = y === 2026 && m === '12' && d === '02';
+    $('btn-confirm-booking').addEventListener('click', confirmBooking);
 
-      state.bookingNote = document.getElementById('booking-note-input').value.trim();
-      state.activeBooking = {
-        id: isDefaultDec2 ? 'US-20261202-4587' : `US-${y}${m}${d}-4587`,
-        kind: state.kind,
-        room: state.selectedRoom || 'Classroom C0301',
-        dateShort: formatDateShort(dateObj),
-        dateCompact: formatDateCompact(dateObj),
-        timeCompact: timeRaw.replace(/\s*-\s*/, '-'),
-        timeEnDash: timeRaw.replace(/\s*-\s*/, ' – '),
-        seat: state.selectedSeat || 'C3'
-      };
-
-      // Matches Figma variable updates on Confirm Booking
-      state.upcomingVisible = true;
-      state.cancelledVisible = false;
-      syncHomeCard();
-      navigateTo('confirmation');
-    });
-
-    // My Booking Tabs
     document.querySelectorAll('.booking-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        setMyBookingTab(tab.dataset.tab);
-      });
+      tab.addEventListener('click', () => setMyBookingTab(tab.dataset.tab));
     });
 
-    // My Booking Card Actions
-    document.getElementById('btn-mb-view-details').addEventListener('click', () => {
-      navigateTo('booking-details');
-    });
-
-    document.getElementById('btn-mb-cancel').addEventListener('click', () => {
-      openCancelDialog(true);
-    });
-
-    // Booking Details Cancel Action
-    document.getElementById('btn-bd-cancel').addEventListener('click', () => {
-      openCancelDialog(false);
-    });
-
-    // Cancel Confirmation Dialog Buttons (matches Figma conditional 111:6688 & swap 111:6689)
-    document.getElementById('btn-keep-booking').addEventListener('click', () => {
-      closeOverlays();
-      if (state.fromMyBooking) {
+    // My Booking card actions (list is re-rendered, so delegate)
+    $('list-upcoming').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-act]');
+      if (!btn) return;
+      if (btn.dataset.act === 'details') {
+        state.selectedBookingId = btn.dataset.id;
         navigateTo('booking-details');
+      } else {
+        openCancelDialog(btn.dataset.id);
       }
     });
 
-    document.getElementById('btn-yes-cancel').addEventListener('click', () => {
-      openOverlay(dialogCancelSuccess);
-    });
+    $('btn-bd-cancel').addEventListener('click', () => openCancelDialog(state.selectedBookingId));
+    $('btn-keep-booking').addEventListener('click', closeOverlays);
+    $('btn-yes-cancel').addEventListener('click', cancelBooking);
 
-    // Cancellation Success Done (matches Figma 111:6720)
-    document.getElementById('btn-cancel-done').addEventListener('click', () => {
-      state.upcomingVisible = false;
-      state.cancelledVisible = true;
+    $('btn-cancel-done').addEventListener('click', () => {
       state.myBookingTab = 'cancelled';
       closeOverlays();
       navigateTo('my-booking');
     });
 
-    // Settings Toggles (matches Figma 111:6706 & 111:6707)
-    document.getElementById('toggle-booking-updates').addEventListener('click', () => {
+    $('toggle-booking-updates').addEventListener('click', () => {
       state.bookingUpdates = state.bookingUpdates === 'On' ? 'Off' : 'On';
       syncSettings();
+      savePrefs();
     });
-
-    document.getElementById('toggle-reservation-reminders').addEventListener('click', () => {
+    $('toggle-reservation-reminders').addEventListener('click', () => {
       state.reservationReminders = state.reservationReminders === 'On' ? 'Off' : 'On';
       syncSettings();
+      savePrefs();
     });
 
-    // Profile Log Out -> Dialog -> Signed Out -> Sign Back In
-    document.getElementById('btn-profile-logout').addEventListener('click', () => {
-      openOverlay(dialogLogoutConfirm);
-    });
-
-    document.getElementById('btn-stay-logged-in').addEventListener('click', closeOverlays);
-
-    document.getElementById('btn-yes-logout').addEventListener('click', () => {
+    $('btn-profile-logout').addEventListener('click', () => openOverlay(dialogLogoutConfirm));
+    $('btn-stay-logged-in').addEventListener('click', closeOverlays);
+    $('btn-yes-logout').addEventListener('click', () => {
       closeOverlays();
-      navigateTo('signed-out');
+      if (auth) auth.signOut();
     });
 
-    document.getElementById('btn-sign-back-in').addEventListener('click', () => {
-      navigateTo('profile');
-    });
-
-    // Close overlay if backdrop clicked
     modalBackdrop.addEventListener('click', (e) => {
-      if (e.target === modalBackdrop) {
-        closeOverlays();
-      }
+      if (e.target === modalBackdrop) closeOverlays();
     });
   }
 
   // ==================== MOBILE FULL SCREEN ====================
   const DESIGN_W = 412;
-  const MIN_H = 700; // virtual height floor (landscape / tiny phones)
+  const MIN_H = 700;
   const rootEl = document.documentElement;
 
-  // Touch device with a small screen = phone. Also any narrow window.
   function isPhone() {
     const small = Math.min(screen.width, screen.height) <= 600;
     const touch = window.matchMedia('(pointer: coarse)').matches;
@@ -829,9 +1115,8 @@
       appEl.style.removeProperty('height');
       return;
     }
-    // Keyboard open: keep layout, do not shrink app
     const ae = document.activeElement;
-    if (ae && ae.tagName === 'TEXTAREA' && appEl.style.height) return;
+    if (ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT') && appEl.style.height) return;
 
     rootEl.classList.add('is-phone');
     const w = rootEl.clientWidth;
@@ -844,19 +1129,22 @@
 
   // ==================== INIT ====================
   function init() {
-    renderQR('qr-my-booking', 10);
     renderQR('qr-booking-details', 12.222);
     renderSeatGrid();
     renderCalendar();
-    syncMyBookingView();
+    renderBookings();
     syncSettings();
     bindEvents();
     bindVenueEvents();
-    updateFooter('home');
+    updateFooter('none');
     fitToScreen();
     window.addEventListener('resize', fitToScreen);
     window.addEventListener('orientationchange', () => setTimeout(fitToScreen, 150));
     document.addEventListener('focusout', () => setTimeout(fitToScreen, 100));
+    setAuthMode('login');
+    initFirebase();
+    // statuses (upcoming -> completed) change with time
+    setInterval(() => { if (user) renderBookings(); }, 60000);
   }
 
   init();

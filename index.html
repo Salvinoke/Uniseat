@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="phone-viewport" id="app" data-active-screen="home">
+  <div class="phone-viewport" id="app" data-active-screen="login">
     <!-- Persistent Top Android Status Bar (rendered inside each header or fixed at top of screen) -->
     <div class="status-bar" aria-hidden="true">
       <div class="status-bar-inner">
@@ -40,7 +40,64 @@
     </div>
 
     <!-- ==================== SCREEN 1: HOME ==================== -->
-    <section class="screen active" id="screen-home" data-screen="home" data-footer="home">
+    <!-- ==================== LOGIN ==================== -->
+    <section class="screen screen-login active" id="screen-login" data-screen="login" data-footer="none">
+      <div class="login-brand">
+        <img src="assets/uniseat-icon.svg" alt="" class="login-icon" />
+        <div class="login-wordmark"><span>Uni</span><span class="accent-orange">Seat</span></div>
+        <p class="login-tag">Your Campus, Your Seat</p>
+      </div>
+      <div class="login-card">
+        <!-- LOGIN -->
+        <div class="auth-pane" id="auth-login">
+          <h1 class="login-title">Welcome back</h1>
+          <p class="login-desc">Log in with your BINUS email.</p>
+          <form id="form-login" class="auth-form" novalidate>
+            <label class="auth-label" for="login-email">BINUS email</label>
+            <input class="auth-input" id="login-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" placeholder="name@binus.ac.id" />
+            <label class="auth-label" for="login-password">Password</label>
+            <input class="auth-input" id="login-password" type="password" autocomplete="current-password" placeholder="Your password" />
+            <button type="submit" class="btn-primary-orange auth-submit" id="btn-login">Log In</button>
+          </form>
+          <button type="button" class="link-btn" id="btn-forgot">Forgot password?</button>
+          <button type="button" class="link-btn strong" id="btn-show-register">New here? Create an account</button>
+        </div>
+
+        <!-- REGISTER -->
+        <div class="auth-pane hidden" id="auth-register">
+          <h1 class="login-title">Create account</h1>
+          <form id="form-register" class="auth-form" novalidate>
+            <label class="auth-label" for="reg-name">Full name</label>
+            <input class="auth-input" id="reg-name" type="text" autocomplete="name" placeholder="Your full name" />
+            <label class="auth-label" for="reg-dob">Date of birth</label>
+            <input class="auth-input" id="reg-dob" type="date" autocomplete="bday" />
+            <label class="auth-label" for="reg-email">BINUS email</label>
+            <input class="auth-input" id="reg-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" placeholder="name@binus.ac.id" />
+            <label class="auth-label" for="reg-password">Password</label>
+            <input class="auth-input" id="reg-password" type="password" autocomplete="new-password" placeholder="At least 8 characters" />
+            <label class="auth-label" for="reg-password2">Confirm password</label>
+            <input class="auth-input" id="reg-password2" type="password" autocomplete="new-password" placeholder="Type it again" />
+            <button type="submit" class="btn-primary-orange auth-submit" id="btn-register">Create Account</button>
+          </form>
+          <button type="button" class="link-btn strong" id="btn-show-login">Already have an account? Log in</button>
+        </div>
+
+        <!-- VERIFY EMAIL -->
+        <div class="auth-pane hidden" id="auth-verify">
+          <h1 class="login-title">Verify your email</h1>
+          <p class="login-desc">We sent a link to <b id="verify-email"></b>. Open it, then come back and tap the button below.</p>
+          <button type="button" class="btn-primary-orange auth-submit" id="btn-verified">I have verified</button>
+          <button type="button" class="link-btn" id="btn-resend">Send the email again</button>
+          <button type="button" class="link-btn strong" id="btn-verify-other">Use a different account</button>
+        </div>
+
+        <p class="login-status" id="login-status" role="status"></p>
+        <p class="login-error" id="login-error" role="alert"></p>
+        <p class="login-hint">Only @binus.ac.id accounts</p>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-home" data-screen="home" data-footer="home">
       <div class="home-bg">
         <div class="home-hero-bg"></div>
         <img
@@ -65,7 +122,7 @@
           <img src="assets/notification-bell.svg" alt="Notifications" />
         </button>
 
-        <h1 class="home-greeting">Hi, Salvin!</h1>
+        <h1 class="home-greeting" id="home-greeting">Hi!</h1>
         <p class="home-subtitle">Where would you like to reserve your seat today?</p>
 
         <!-- Facility Grid -->
@@ -102,52 +159,7 @@
         <!-- Upcoming Reservation Card -->
         <div class="home-upcoming-panel">
           <h2 class="home-upcoming-title">Upcoming Reservation</h2>
-          <div class="home-upcoming-list">
-            <button type="button" class="upcoming-reserv-card" id="home-upcoming-classroom" data-nav="booking-details">
-              <div class="upcoming-clock-icon">
-                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
-                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
-              </div>
-              <div class="upcoming-reserv-text">
-                <div class="upcoming-reserv-name">Classroom</div>
-                <div class="upcoming-reserv-time">Today, 15:00-16:00</div>
-                <div class="upcoming-reserv-seat">Seat C3</div>
-              </div>
-              <div class="upcoming-next-icon">
-                <img src="assets/next-arrow.svg" alt="" />
-              </div>
-            </button>
-
-            <button type="button" class="upcoming-reserv-card" data-upcoming-library>
-              <div class="upcoming-clock-icon">
-                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
-                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
-              </div>
-              <div class="upcoming-reserv-text">
-                <div class="upcoming-reserv-name">Main Library</div>
-                <div class="upcoming-reserv-time">Today, 13:00 - 15:00</div>
-                <div class="upcoming-reserv-seat">Seat C3</div>
-              </div>
-              <div class="upcoming-next-icon">
-                <img src="assets/next-arrow.svg" alt="" />
-              </div>
-            </button>
-
-            <button type="button" class="upcoming-reserv-card" data-upcoming-library>
-              <div class="upcoming-clock-icon">
-                <div class="clock-outer"><img src="assets/schedule-clock.svg" alt="" /></div>
-                <div class="clock-hand"><img src="assets/schedule-hand.svg" alt="" /></div>
-              </div>
-              <div class="upcoming-reserv-text">
-                <div class="upcoming-reserv-name">Main Library</div>
-                <div class="upcoming-reserv-time">Today, 13:00 - 15:00</div>
-                <div class="upcoming-reserv-seat">Seat C3</div>
-              </div>
-              <div class="upcoming-next-icon">
-                <img src="assets/next-arrow.svg" alt="" />
-              </div>
-            </button>
-          </div>
+          <div class="home-upcoming-list" id="home-upcoming-list"></div>
         </div>
       </div>
     </section>
@@ -585,52 +597,9 @@
         <button type="button" class="booking-tab" data-tab="cancelled" id="tab-cancelled">Cancelled</button>
       </div>
 
-      <!-- Upcoming Tab Panel -->
-      <div class="tab-panel active" id="panel-upcoming">
-        <div class="my-booking-card" id="upcoming-booking-card">
-          <div class="my-booking-info">
-            <div class="mb-room" id="mb-upcoming-room">Classroom C0301</div>
-            <div class="mb-campus">BINUS Alam Sutera</div>
-            <div class="mb-row" id="mb-upcoming-date">▦ Wed, 02 Dec 2026</div>
-            <div class="mb-row" id="mb-upcoming-time">◷ 15:00 – 16:00</div>
-            <div class="mb-seat" id="mb-upcoming-seat">▭ Seat C3</div>
-          </div>
-          <div class="qr-code-90" id="qr-my-booking" aria-label="Booking QR Code"></div>
-          <div class="mb-booking-id" id="mb-upcoming-id">Booking ID: US-20261202-4587</div>
-          <div class="mb-actions">
-            <button type="button" class="btn-mb-details" id="btn-mb-view-details">View Details</button>
-            <button type="button" class="btn-mb-cancel" id="btn-mb-cancel">Cancel Booking</button>
-          </div>
-        </div>
-        <div class="empty-state-card hidden" id="upcoming-empty-state">
-          <p>No upcoming bookings.</p>
-        </div>
-      </div>
-
-      <!-- Completed Tab Panel -->
-      <div class="tab-panel" id="panel-completed">
-        <div class="empty-state-card">
-          <p>No completed bookings yet.</p>
-        </div>
-      </div>
-
-      <!-- Cancelled Tab Panel -->
-      <div class="tab-panel" id="panel-cancelled">
-        <div class="my-booking-cancelled-card hidden" id="cancelled-booking-card">
-          <div class="my-booking-info">
-            <div class="mb-room" id="mb-cancelled-room">Classroom C0301</div>
-            <div class="mb-campus">BINUS Alam Sutera</div>
-            <div class="mb-row" id="mb-cancelled-date">▦ Wed, 02 Dec 2026</div>
-            <div class="mb-row" id="mb-cancelled-time">◷ 15:00 – 16:00</div>
-            <div class="mb-seat" id="mb-cancelled-seat">▭ Seat C3</div>
-          </div>
-          <div class="cancelled-badge">Cancelled</div>
-          <div class="mb-booking-id" id="mb-cancelled-id">Booking ID: US-20261202-4587</div>
-        </div>
-        <div class="empty-state-card" id="cancelled-empty-state">
-          <p>No cancelled bookings yet.</p>
-        </div>
-      </div>
+      <div class="tab-panel active" id="panel-upcoming"><div class="booking-list" id="list-upcoming"></div></div>
+      <div class="tab-panel" id="panel-completed"><div class="booking-list" id="list-completed"></div></div>
+      <div class="tab-panel" id="panel-cancelled"><div class="booking-list" id="list-cancelled"></div></div>
     </section>
 
     <!-- ==================== SCREEN 9: 09 BOOKING DETAILS ==================== -->
@@ -641,7 +610,7 @@
       </header>
 
       <div class="details-card">
-        <div class="upcoming-pill">Upcoming</div>
+        <div class="upcoming-pill" id="bd-pill">Upcoming</div>
         <div class="detail-row">
           <span class="detail-icon">#</span>
           <div class="detail-text">
@@ -692,9 +661,9 @@
           </div>
         </div>
 
-        <div class="bd-qr-section">
+        <div class="bd-qr-section" id="bd-qr-section">
           <div class="qr-code-110" id="qr-booking-details" aria-label="Redeem QR Code"></div>
-          <div class="bd-redeem-text">Redeem before 00:30</div>
+          <div class="bd-redeem-text" id="bd-redeem">Redeem before 00:00</div>
         </div>
       </div>
 
@@ -742,12 +711,11 @@
 
       <div class="profile-body">
         <div class="profile-card">
-          <img src="assets/avatar.svg" alt="Salvin" class="profile-avatar" />
+          <img src="assets/avatar.svg" alt="" class="profile-avatar" />
           <div class="profile-info">
-            <div class="profile-name">Salvin</div>
+            <div class="profile-name js-name">Student</div>
             <div class="profile-uni">BINUS University</div>
-            <div class="profile-meta">Student ID: 2401000000</div>
-            <div class="profile-meta">felixius.arnanda@binus.ac.id</div>
+            <div class="profile-meta js-email"></div>
           </div>
         </div>
 
@@ -798,12 +766,11 @@
 
       <div class="subpage-content">
         <div class="profile-card">
-          <img src="assets/avatar.svg" alt="Salvin" class="profile-avatar" />
+          <img src="assets/avatar.svg" alt="" class="profile-avatar" />
           <div class="profile-info">
-            <div class="profile-name">Salvin</div>
+            <div class="profile-name js-name">Student</div>
             <div class="profile-uni">BINUS University</div>
-            <div class="profile-meta">Student ID: 2401000000</div>
-            <div class="profile-meta">felixius.arnanda@binus.ac.id</div>
+            <div class="profile-meta js-email"></div>
           </div>
         </div>
 
@@ -811,19 +778,19 @@
           <h2 class="section-card-title">Student details</h2>
           <div class="field-group">
             <div class="field-label">Full name</div>
-            <div class="field-value">Salvin</div>
+            <div class="field-value js-name"></div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Date of birth</div>
+            <div class="field-value js-dob"></div>
           </div>
           <div class="field-group">
             <div class="field-label">University</div>
             <div class="field-value">BINUS University</div>
           </div>
           <div class="field-group">
-            <div class="field-label">Student ID</div>
-            <div class="field-value">2401000000</div>
-          </div>
-          <div class="field-group">
             <div class="field-label">University email</div>
-            <div class="field-value">felixius.arnanda@binus.ac.id</div>
+            <div class="field-value js-email"></div>
           </div>
         </div>
       </div>
@@ -839,17 +806,12 @@
       <div class="subpage-content">
         <div class="info-section-card">
           <h2 class="section-card-title">Completed</h2>
-          <p class="section-card-desc">No completed bookings yet.</p>
+          <div id="hist-completed"></div>
         </div>
 
         <div class="info-section-card">
           <h2 class="section-card-title">Cancelled</h2>
-          <p class="section-card-desc" id="history-cancelled-empty">No cancelled bookings yet.</p>
-          <div class="history-cancelled-record hidden" id="history-cancelled-record">
-            <p id="hist-line-1">Classroom C0301 · Seat C3</p>
-            <p id="hist-line-2">Wed, 02 Dec 2026 · 15:00–16:00</p>
-            <p id="hist-line-3">Booking ID: US-20261202-4587</p>
-          </div>
+          <div id="hist-cancelled"></div>
         </div>
       </div>
     </section>
@@ -864,7 +826,7 @@
       <div class="subpage-content">
         <div class="info-section-card">
           <h2 class="section-card-title">Account</h2>
-          <p class="section-card-desc">felixius.arnanda@binus.ac.id</p>
+          <p class="section-card-desc js-email"></p>
         </div>
 
         <button type="button" class="menu-row" data-nav="personal-info">
@@ -951,23 +913,6 @@
       </div>
     </section>
 
-    <!-- ==================== SCREEN 17: SIGNED OUT ==================== -->
-    <section class="screen" id="screen-signed-out" data-screen="signed-out" data-footer="none">
-      <header class="app-header">
-        <h1 class="header-title">Signed Out</h1>
-      </header>
-
-      <div class="subpage-content">
-        <div class="info-section-card">
-          <h2 class="section-card-title">You’re logged out</h2>
-          <p class="section-card-desc">Sign back in to view your profile and manage reservations.</p>
-        </div>
-        <button type="button" class="btn-navy btn-sign-back-in" id="btn-sign-back-in">
-          Sign Back In
-        </button>
-      </div>
-    </section>
-
     <!-- ==================== PERSISTENT BOTTOM FOOTER ==================== -->
     <nav class="app-footer" id="app-footer" aria-label="Primary navigation">
       <button type="button" class="footer-item active" data-footer-nav="home" id="footer-home">
@@ -1026,6 +971,10 @@
     <div class="proto-toast hidden" id="proto-toast" role="status" aria-live="polite"></div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
