@@ -811,17 +811,35 @@
   }
 
   // ==================== MOBILE FULL SCREEN ====================
-  const phoneQuery = window.matchMedia('(max-width: 600px)');
+  const DESIGN_W = 412;
+  const MIN_H = 700; // virtual height floor (landscape / tiny phones)
+  const rootEl = document.documentElement;
+
+  // Touch device with a small screen = phone. Also any narrow window.
+  function isPhone() {
+    const small = Math.min(screen.width, screen.height) <= 600;
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    return window.innerWidth <= 600 || (touch && small);
+  }
 
   function fitToScreen() {
-    if (!phoneQuery.matches) {
-      appEl.style.removeProperty('--scale');
+    if (!isPhone()) {
+      rootEl.classList.remove('is-phone');
+      ['--scale', '--left'].forEach((p) => appEl.style.removeProperty(p));
       appEl.style.removeProperty('height');
       return;
     }
-    const scale = document.documentElement.clientWidth / 412;
+    // Keyboard open: keep layout, do not shrink app
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'TEXTAREA' && appEl.style.height) return;
+
+    rootEl.classList.add('is-phone');
+    const w = rootEl.clientWidth;
+    const h = window.innerHeight;
+    const scale = Math.min(w / DESIGN_W, h / MIN_H);
     appEl.style.setProperty('--scale', scale);
-    appEl.style.height = `${window.innerHeight / scale}px`;
+    appEl.style.setProperty('--left', `${Math.max(0, (w - DESIGN_W * scale) / 2)}px`);
+    appEl.style.height = `${h / scale}px`;
   }
 
   // ==================== INIT ====================
@@ -837,6 +855,8 @@
     updateFooter('home');
     fitToScreen();
     window.addEventListener('resize', fitToScreen);
+    window.addEventListener('orientationchange', () => setTimeout(fitToScreen, 150));
+    document.addEventListener('focusout', () => setTimeout(fitToScreen, 100));
   }
 
   init();

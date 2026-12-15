@@ -2397,52 +2397,152 @@ button {
 .map-center [data-seat="M3"] { bottom: -26px; left: 34px; }
 .map-center [data-seat="M4"] { top: 37px; left: -32px; }
 
-/* Phones: fill the whole screen. app.js sets --scale and the height. */
-@media (max-width: 600px) {
-  html,
-  body {
-    display: block;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    background: var(--bg-page);
-  }
+/* ==================== PHONE: REAL FULLSCREEN APP ====================
+   app.js adds .is-phone to <html> on touch phones and sets:
+   --scale (width / 412), --left (centering in landscape), app height.
+   Design coords stay 412px wide; bottom items anchor to the real bottom. */
+html.is-phone,
+html.is-phone body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-page);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
 
-  .phone-viewport {
-    position: fixed;
-    top: 0;
-    left: 0;
-    transform: scale(var(--scale, 1));
-    transform-origin: top left;
-    box-shadow: none;
-  }
+html.is-phone body {
+  position: fixed;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
 
-  /* The phone already has a real status bar */
-  .status-bar {
-    display: none;
-  }
+html.is-phone textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
 
-  .screen {
-    height: 100%;
-    overflow-x: hidden;
-    overflow-y: auto;
-  }
+html.is-phone .phone-viewport {
+  position: fixed;
+  top: 0;
+  left: var(--left, 0px);
+  transform: scale(var(--scale, 1));
+  transform-origin: top left;
+  box-shadow: none;
+}
 
-  /* Lets short phones scroll the bottom buttons above the footer */
-  .screen::after {
-    content: '';
-    position: absolute;
-    top: 916px;
-    width: 1px;
-    height: 1px;
-  }
+/* Real phone already has a status bar */
+html.is-phone .status-bar {
+  display: none;
+}
 
-  .home-bg {
-    min-height: 100%;
-  }
+html.is-phone .screen {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
 
-  .app-footer {
-    top: auto;
-    bottom: 0;
-  }
+html.is-phone .screen::-webkit-scrollbar {
+  display: none;
+}
+
+/* Short phones: let content scroll above the footer */
+html.is-phone .screen::after {
+  content: '';
+  position: absolute;
+  top: 916px;
+  width: 1px;
+  height: 1px;
+}
+
+html.is-phone .screen.fit::after {
+  display: none;
+}
+
+/* Header stays put while content scrolls */
+html.is-phone .app-header {
+  position: sticky;
+  top: 0;
+  margin-bottom: -100px;
+}
+
+html.is-phone .app-header.header-tall {
+  margin-bottom: -109px;
+}
+
+/* Footer glued to the real bottom */
+html.is-phone .app-footer {
+  top: auto;
+  bottom: 0;
+  justify-content: space-between;
+  gap: 0;
+  padding: 0 25px;
+}
+
+/* Bigger touch targets */
+html.is-phone .header-back {
+  padding: 6px 14px 6px 16px;
+  left: 0;
+  top: 46px;
+}
+
+/* Home fills tall screens */
+html.is-phone .home-bg {
+  height: max(917px, 100%);
+}
+
+html.is-phone .home-upcoming-panel {
+  height: max(234px, calc(100% - 683px));
+}
+
+/* Bottom-anchored controls: design position on short screens,
+   glued above the footer on tall screens. max(Ypx, 100% - (917-Y)px) */
+html.is-phone .btn-bottom-cta {
+  top: max(765px, calc(100% - 152px));
+}
+
+html.is-phone .sticky-seat-summary {
+  top: max(708px, calc(100% - 209px));
+}
+
+html.is-phone .btn-confirm-booking {
+  top: max(761px, calc(100% - 156px));
+}
+
+html.is-phone .btn-view-my-booking {
+  top: max(696px, calc(100% - 221px));
+}
+
+html.is-phone .btn-reserve-another {
+  top: max(758px, calc(100% - 159px));
+}
+
+html.is-phone .btn-bd-cancel {
+  top: max(649px, calc(100% - 268px));
+}
+
+html.is-phone .btn-bd-back {
+  top: max(711px, calc(100% - 206px));
+}
+
+html.is-phone .choose-classroom-panel {
+  height: max(400px, calc(100% - 501px));
+}
+
+html.is-phone .map-area {
+  bottom: 210px;
+}
+
+/* Dialogs follow the real screen */
+html.is-phone .modal-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 412px;
+  height: 100%;
 }
