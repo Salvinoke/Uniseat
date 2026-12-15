@@ -1,0 +1,9 @@
+{
+  "name": "UniSeat",
+  "short_name": "UniSeat",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "background_color": "#f3f5f8",
+  "theme_color": "#0b315b",
+  "icons": [{ "src": "assets/uniseat-icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

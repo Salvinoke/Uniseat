@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b315b" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <title>UniSeat — Campus Seat Reservation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -71,21 +76,21 @@
             <span class="facility-label">Classroom</span>
           </button>
 
-          <button type="button" class="facility-card" data-facility-soon="Laboratory">
+          <button type="button" class="facility-card" data-nav="lab-detail">
             <div class="facility-icon-lab">
               <img src="assets/lab-icon.svg" alt="" />
             </div>
             <span class="facility-label">Laboratory</span>
           </button>
 
-          <button type="button" class="facility-card" data-facility-soon="Library">
+          <button type="button" class="facility-card" data-nav="lkc-detail">
             <div class="facility-icon-library">
               <img src="assets/library-icon.svg" alt="" />
             </div>
             <span class="facility-label">Library</span>
           </button>
 
-          <button type="button" class="facility-card" data-facility-soon="Auditorium">
+          <button type="button" class="facility-card" data-nav="auditorium-detail">
             <div class="facility-icon-auditorium">
               <img src="assets/auditorium-icon.svg" alt="" />
             </div>
@@ -205,6 +210,93 @@
             <img src="assets/next-arrow-room.svg" alt="" class="room-next-arrow" />
           </div>
         </div>
+      </div>
+    </section>
+
+    <section class="screen fit" id="screen-lab-detail" data-screen="lab-detail" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Laboratory</h1>
+      </header>
+      <div class="venue-scroll">
+        <div class="venue-art art-lab" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <h2 class="venue-name">Laboratory</h2>
+        <p class="venue-loc">BINUS University Alam Sutera</p>
+        <p class="venue-meta">08:00 – 17:00 • 48 seats / room</p>
+        <p class="venue-desc">Computer workstations for practical classes and independent work.</p>
+        <h3 class="venue-choose">Choose Room</h3>
+        <button type="button" class="venue-card" data-kind="lab" data-venue="Computer Laboratory (Lab 1)"><b>Computer Laboratory (Lab 1)</b><small>Available for reservation</small><i>›</i></button>
+        <button type="button" class="venue-card" data-kind="lab" data-venue="Computer Laboratory (Lab 2)"><b>Computer Laboratory (Lab 2)</b><small>Available for reservation</small><i>›</i></button>
+      </div>
+    </section>
+
+    <section class="screen fit" id="screen-auditorium-detail" data-screen="auditorium-detail" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Auditorium</h1>
+      </header>
+      <div class="venue-scroll">
+        <div class="venue-art art-aud" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <h2 class="venue-name">Auditorium</h2>
+        <p class="venue-loc">BINUS University Alam Sutera</p>
+        <p class="venue-meta">08:00 – 17:00 • 288 seats</p>
+        <p class="venue-desc">Reserve a seat for lectures, campus events, and presentations.</p>
+        <h3 class="venue-choose">Choose Room</h3>
+        <button type="button" class="venue-card" data-kind="auditorium" data-venue="Auditorium Main Hall"><b>Auditorium Main Hall</b><small>Available for reservation</small><i>›</i></button>
+      </div>
+    </section>
+
+    <section class="screen fit" id="screen-lkc-detail" data-screen="lkc-detail" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Library Knowledge Center (LKC)</h1>
+      </header>
+      <div class="venue-scroll">
+        <div class="venue-art art-lkc" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+        <h2 class="venue-name">Library Knowledge Center (LKC)</h2>
+        <p class="venue-loc">BINUS University Alam Sutera</p>
+        <p class="venue-meta">08:00 – 20:00 • Various areas</p>
+        <p class="venue-desc">A learning space with individual seats, meeting rooms, and discussion rooms.</p>
+        <h3 class="venue-choose">Choose Area</h3>
+        <button type="button" class="venue-card" data-kind="lkc" data-venue="LKC Seating Area"><b>LKC Seating Area</b><small>Select available seats</small><i>›</i></button>
+        <button type="button" class="venue-card" data-kind="meeting" data-venue="Meeting Room"><b>Meeting Room (2 Rooms)</b><small>Select an available room</small><i>›</i></button>
+        <button type="button" class="venue-card" data-kind="discussion" data-venue="Discussion Room"><b>Discussion Room (9 Rooms)</b><small>Select an available room</small><i>›</i></button>
+      </div>
+    </section>
+
+    <section class="screen fit" id="screen-rooms" data-screen="rooms" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title" id="rooms-title">Choose Room</h1>
+      </header>
+      <div class="venue-scroll">
+        <p class="venue-loc" id="rooms-info"></p>
+        <div id="rooms-list"></div>
+        <button type="button" class="btn-primary-orange venue-cta" id="btn-room-continue">Continue</button>
+      </div>
+    </section>
+
+    <section class="screen" id="screen-seat-map" data-screen="seat-map" data-footer="home">
+      <header class="app-header">
+        <button type="button" class="header-back" data-action="back" aria-label="Back">←</button>
+        <h1 class="header-title">Select Your Seat</h1>
+      </header>
+      <div class="seat-info-card">
+        <div class="seat-info-room" id="map-room"></div>
+        <div class="seat-info-meta" id="map-when"></div>
+      </div>
+      <div class="seat-legend">
+        <div class="legend-item"><span class="legend-swatch available"></span><span>Available</span></div>
+        <div class="legend-item"><span class="legend-swatch selected"></span><span>Selected</span></div>
+        <div class="legend-item"><span class="legend-swatch booked"></span><span>Booked</span></div>
+      </div>
+      <div class="map-area" id="map-area"></div>
+      <div class="sticky-seat-summary">
+        <div class="selected-seat-row">
+          <span class="selected-seat-label">Selected Seat</span>
+          <span class="selected-seat-value" id="map-value"></span>
+        </div>
+        <button type="button" class="btn-primary-orange btn-seat-continue" id="btn-map-continue">Continue</button>
       </div>
     </section>
 
@@ -474,7 +566,7 @@
       <button type="button" class="btn-view-my-booking" id="btn-view-my-booking" data-nav="my-booking">
         View My Booking
       </button>
-      <button type="button" class="btn-reserve-another" id="btn-reserve-another" data-nav="classroom-detail">
+      <button type="button" class="btn-reserve-another" id="btn-reserve-another">
         Reserve Another Seat
       </button>
     </section>
@@ -560,7 +652,7 @@
           <span class="detail-icon">▤</span>
           <div class="detail-text">
             <span class="detail-label">Facility</span>
-            <span class="detail-value">Classroom</span>
+            <span class="detail-value" id="bd-facility">Classroom</span>
           </div>
         </div>
         <div class="detail-row">

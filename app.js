@@ -35,7 +35,19 @@
 
   const BOOKED_SEATS = new Set(['A6', 'A7', 'B2', 'B3', 'B10', 'C6', 'C10', 'D11']);
 
+  const FACILITY = {
+    classroom: ['Classroom', 'classroom-detail'],
+    lab: ['Laboratory', 'lab-detail'],
+    auditorium: ['Auditorium', 'auditorium-detail'],
+    lkc: ['Library', 'lkc-detail'],
+    meeting: ['Library', 'lkc-detail'],
+    discussion: ['Library', 'lkc-detail']
+  };
+  const isRoomKind = (k) => k === 'meeting' || k === 'discussion';
+  const seatText = (b) => (isRoomKind(b.kind) ? 'Whole room (6 seats)' : `Seat ${b.seat}`);
+
   const state = {
+    kind: 'classroom',
     currentScreen: 'home',
     history: [],
 
@@ -51,6 +63,7 @@
     // Confirmed / active booking record (initial prototype state)
     activeBooking: {
       id: 'US-20261202-4587',
+      kind: 'classroom',
       room: 'Classroom C0301',
       dateShort: 'Wed, 02 Dec 2026',
       dateCompact: '02 Dec 2026',
@@ -173,6 +186,8 @@
     if (screenId === 'select-date') renderCalendar();
     if (screenId === 'choose-time') syncChooseTime();
     if (screenId === 'seat-selection') syncSeatSelection();
+    if (screenId === 'seat-map') syncSeatMap();
+    if (screenId === 'rooms') syncRooms();
     if (screenId === 'summary') syncSummary();
     if (screenId === 'confirmation') syncConfirmation();
     if (screenId === 'my-booking') syncMyBookingView();
@@ -181,6 +196,7 @@
     if (screenId === 'settings') syncSettings();
 
     nextEl.classList.add('active');
+    nextEl.scrollTop = 0;
     if (dissolve) {
       nextEl.classList.remove('dissolve-enter');
       void nextEl.offsetWidth;
@@ -196,7 +212,9 @@
   }
 
   // ==================== BOOKING FLOW RESET ====================
-  function resetBookingDraft(roomName) {
+  function resetBookingDraft(roomName, kind = 'classroom') {
+    state.kind = kind;
+    appEl.dataset.kind = kind;
     state.selectedRoom = roomName || 'Classroom C0301';
     state.calYear = 2026;
     state.calMonth = 11;
@@ -367,6 +385,108 @@
     }
   }
 
+  // ==================== LAB / AUDITORIUM / LKC SEAT MAPS ====================
+  const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+  const BOOKED_MAP = {
+    lab: ['L9', 'R5', 'R12'],
+    auditorium: ['B-R51', 'B-M22', 'A-M52', 'A-F11'],
+    lkc: ['A6', 'B8', 'D3', 'E9']
+  };
+
+  function seatBtn(id, label = id) {
+    const off = BOOKED_MAP[state.kind].includes(id);
+    const cls = off ? 'booked' : state.selectedSeat === id ? 'selected' : '';
+    return `<button type="button" class="seat-tile ${cls}" data-seat="${id}" title="${id}" aria-label="Seat ${id}" ${off ? 'disabled' : ''}>${label}</button>`;
+  }
+  const row = (ids, label) => `<div class="map-row">${ids.map((id) => seatBtn(id, label)).join('')}</div>`;
+  const block = (rows, label) => `<div>${rows.map((ids) => row(ids, label)).join('')}</div>`;
+
+  function mapHTML() {
+    if (state.kind === 'lab') {
+      const side = (p) => block([[1, 6], [7, 6], [13, 5], [18, 5]].map(([s, n]) => range(n).map((i) => `${p}${s + i - 1}`)));
+      return `<div class="map-label">FRONT / INSTRUCTOR SCREEN</div>
+        <div class="map-blocks">${side('L')}${side('R')}</div>
+        <div class="map-center"><span>CENTER</span>${range(4).map((i) => seatBtn(`M${i}`)).join('')}</div>
+        <div class="map-label">48 seats total (including 4 central seats)</div>`;
+    }
+    if (state.kind === 'auditorium') {
+      const zone = (name, code, rows, cols) => `<div class="map-label">${name}</div>
+        <div class="map-blocks aud ${code === 'R' ? 'rear' : ''}">${['A', 'B', 'C']
+          .map((s) => block(range(rows).map((r) => range(cols).map((c) => `${s}-${code}${r}${c}`)), ''))
+          .join('')}</div>`;
+      return `<div class="whiteboard-bar map-stage">SCREEN / STAGE</div>
+        ${zone('REAR', 'R', 6, 2)}${zone('MIDDLE', 'M', 7, 8)}${zone('FRONT', 'F', 4, 7)}
+        <div class="map-label">Total capacity: 288 seats</div>`;
+    }
+    return `<div class="map-label">Individual study seats</div>
+      <div class="lkc">${block([...'ABCDEFGH'].map((r) => range(10).map((i) => r + i)))}</div>`;
+  }
+
+  function syncSeatMap() {
+    const d = state.selectedDateObj || new Date(2026, 11, 2);
+    document.getElementById('map-room').textContent = state.selectedRoom;
+    document.getElementById('map-when').textContent = `Date: ${formatDateShort(d)} • Time: ${state.selectedTime}`;
+    document.getElementById('map-area').innerHTML = mapHTML();
+    document.getElementById('map-value').textContent = state.selectedSeat || '';
+    const btn = document.getElementById('btn-map-continue');
+    btn.disabled = !state.selectedSeat;
+    btn.classList.toggle('disabled', !state.selectedSeat);
+  }
+
+  // ==================== MEETING / DISCUSSION ROOMS ====================
+  function syncRooms() {
+    const meeting = state.kind === 'meeting';
+    const type = meeting ? 'Meeting Room' : 'Discussion Room';
+    const booked = meeting ? [2] : [3, 7];
+    document.getElementById('rooms-title').textContent = `${type} (${meeting ? 2 : 9} Rooms)`;
+    const d = state.selectedDateObj || new Date(2026, 11, 2);
+    document.getElementById('rooms-info').textContent = `${formatDateShort(d)} • ${state.selectedTime}`;
+    const seats = (meeting ? ['A1', 'A2', 'A3', 'B1', 'B2', 'B3'] : range(6)).map((s) => `<em>${s}</em>`).join('');
+    document.getElementById('rooms-list').innerHTML = range(meeting ? 2 : 9)
+      .map((i) => {
+        const name = `${type} ${i}`;
+        const off = booked.includes(i);
+        const sel = state.selectedSeat && state.selectedRoom === name;
+        return `<button type="button" class="venue-card room ${sel ? 'selected' : ''}" data-pick="${name}" ${off ? 'disabled' : ''}>
+          <b>${name}</b><small>${off ? 'Has already been booked' : 'Available'} · 6 seats</small>
+          <span class="mini-seats">${seats}</span></button>`;
+      })
+      .join('');
+    const btn = document.getElementById('btn-room-continue');
+    btn.disabled = !state.selectedSeat;
+    btn.classList.toggle('disabled', !state.selectedSeat);
+  }
+
+  function bindVenueEvents() {
+    document.querySelectorAll('[data-venue]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        resetBookingDraft(btn.dataset.venue, btn.dataset.kind);
+        navigateTo('select-date');
+      });
+    });
+    document.getElementById('map-area').addEventListener('click', (e) => {
+      const tile = e.target.closest('[data-seat]');
+      if (!tile) return;
+      state.selectedSeat = tile.dataset.seat;
+      syncSeatMap();
+    });
+    document.getElementById('rooms-list').addEventListener('click', (e) => {
+      const card = e.target.closest('[data-pick]');
+      if (!card) return;
+      state.selectedRoom = card.dataset.pick;
+      state.selectedSeat = 'Room';
+      syncRooms();
+    });
+    ['btn-map-continue', 'btn-room-continue'].forEach((id) => {
+      document.getElementById(id).addEventListener('click', () => {
+        if (state.selectedSeat) navigateTo('summary');
+      });
+    });
+    document.getElementById('btn-reserve-another').addEventListener('click', () => {
+      navigateTo(FACILITY[state.activeBooking.kind][1]);
+    });
+  }
+
   // ==================== SCREEN 6 & 7: SUMMARY & CONFIRMATION ====================
   function syncSummary() {
     const dateObj = state.selectedDateObj || new Date(2026, 11, 2);
@@ -375,7 +495,7 @@
     document.getElementById('summary-facility').textContent = state.selectedRoom;
     document.getElementById('summary-date').textContent = formatDateShort(dateObj);
     document.getElementById('summary-time').textContent = timeCompact;
-    document.getElementById('summary-seat').textContent = state.selectedSeat || 'C3';
+    document.getElementById('summary-seat').textContent = isRoomKind(state.kind) ? 'Whole room (6 seats)' : state.selectedSeat || 'C3';
   }
 
   function syncConfirmation() {
@@ -384,7 +504,7 @@
     document.getElementById('confirm-room').textContent = b.room;
     document.getElementById('confirm-date').textContent = b.dateShort;
     document.getElementById('confirm-time').textContent = b.timeCompact;
-    document.getElementById('confirm-seat').textContent = b.seat;
+    document.getElementById('confirm-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
   }
 
   // ==================== SCREEN 8 & 9: MY BOOKING & DETAILS ====================
@@ -410,7 +530,7 @@
     document.getElementById('mb-upcoming-room').textContent = b.room;
     document.getElementById('mb-upcoming-date').textContent = `▦ ${b.dateShort}`;
     document.getElementById('mb-upcoming-time').textContent = `◷ ${b.timeEnDash}`;
-    document.getElementById('mb-upcoming-seat').textContent = `▭ Seat ${b.seat}`;
+    document.getElementById('mb-upcoming-seat').textContent = `▭ ${seatText(b)}`;
     document.getElementById('mb-upcoming-id').textContent = `Booking ID: ${b.id}`;
 
     // Cancelled card vs empty state
@@ -420,17 +540,28 @@
     document.getElementById('mb-cancelled-room').textContent = b.room;
     document.getElementById('mb-cancelled-date').textContent = `▦ ${b.dateShort}`;
     document.getElementById('mb-cancelled-time').textContent = `◷ ${b.timeEnDash}`;
-    document.getElementById('mb-cancelled-seat').textContent = `▭ Seat ${b.seat}`;
+    document.getElementById('mb-cancelled-seat').textContent = `▭ ${seatText(b)}`;
     document.getElementById('mb-cancelled-id').textContent = `Booking ID: ${b.id}`;
 
     setMyBookingTab(state.myBookingTab);
+    syncHomeCard();
+  }
+
+  function syncHomeCard() {
+    const b = state.activeBooking;
+    const card = document.getElementById('home-upcoming-classroom');
+    card.classList.toggle('hidden', !state.upcomingVisible);
+    card.querySelector('.upcoming-reserv-name').textContent = FACILITY[b.kind][0];
+    card.querySelector('.upcoming-reserv-time').textContent = `${b.dateShort}, ${b.timeCompact}`;
+    card.querySelector('.upcoming-reserv-seat').textContent = seatText(b);
   }
 
   function syncBookingDetails() {
     const b = state.activeBooking;
     document.getElementById('bd-id').textContent = b.id;
     document.getElementById('bd-room').textContent = b.room;
-    document.getElementById('bd-seat').textContent = b.seat;
+    document.getElementById('bd-seat').textContent = isRoomKind(b.kind) ? 'Whole room (6 seats)' : b.seat;
+    document.getElementById('bd-facility').textContent = FACILITY[b.kind][0];
     document.getElementById('bd-date').textContent = b.dateShort;
     document.getElementById('bd-time').textContent = b.timeCompact;
   }
@@ -440,7 +571,7 @@
     document.getElementById('history-cancelled-empty').classList.toggle('hidden', state.cancelledVisible);
     document.getElementById('history-cancelled-record').classList.toggle('hidden', !state.cancelledVisible);
 
-    document.getElementById('hist-line-1').textContent = `${b.room} · Seat ${b.seat}`;
+    document.getElementById('hist-line-1').textContent = `${b.room} · ${seatText(b)}`;
     document.getElementById('hist-line-2').textContent = `${b.dateShort} · ${b.timeEnDash}`;
     document.getElementById('hist-line-3').textContent = `Booking ID: ${b.id}`;
   }
@@ -470,7 +601,7 @@
     state.fromMyBooking = fromMyBooking;
     const b = state.activeBooking;
     document.getElementById('dialog-cancel-subtitle').textContent =
-      `${b.room} · Seat ${b.seat} · ${b.dateCompact}, ${b.timeCompact}`;
+      `${b.room} · ${seatText(b)} · ${b.dateCompact}, ${b.timeCompact}`;
     openOverlay(dialogCancelConfirm);
   }
 
@@ -508,13 +639,6 @@
           state.myBookingTab = 'upcoming';
         }
         navigateTo(dest);
-      });
-    });
-
-    // Home: non-classroom facility cards feedback
-    document.querySelectorAll('[data-facility-soon]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        showToast(`${btn.dataset.facilitySoon} booking uses Classroom flow in prototype`);
       });
     });
 
@@ -571,7 +695,8 @@
     // Choose Time Continue
     document.getElementById('btn-time-continue').addEventListener('click', () => {
       if (!state.selectedTime) return;
-      navigateTo('seat-selection');
+      if (state.kind === 'classroom') navigateTo('seat-selection');
+      else navigateTo(isRoomKind(state.kind) ? 'rooms' : 'seat-map');
     });
 
     // Seat Selection Continue
@@ -592,6 +717,7 @@
       state.bookingNote = document.getElementById('booking-note-input').value.trim();
       state.activeBooking = {
         id: isDefaultDec2 ? 'US-20261202-4587' : `US-${y}${m}${d}-4587`,
+        kind: state.kind,
         room: state.selectedRoom || 'Classroom C0301',
         dateShort: formatDateShort(dateObj),
         dateCompact: formatDateCompact(dateObj),
@@ -603,6 +729,7 @@
       // Matches Figma variable updates on Confirm Booking
       state.upcomingVisible = true;
       state.cancelledVisible = false;
+      syncHomeCard();
       navigateTo('confirmation');
     });
 
@@ -683,6 +810,20 @@
     });
   }
 
+  // ==================== MOBILE FULL SCREEN ====================
+  const phoneQuery = window.matchMedia('(max-width: 600px)');
+
+  function fitToScreen() {
+    if (!phoneQuery.matches) {
+      appEl.style.removeProperty('--scale');
+      appEl.style.removeProperty('height');
+      return;
+    }
+    const scale = document.documentElement.clientWidth / 412;
+    appEl.style.setProperty('--scale', scale);
+    appEl.style.height = `${window.innerHeight / scale}px`;
+  }
+
   // ==================== INIT ====================
   function init() {
     renderQR('qr-my-booking', 10);
@@ -692,7 +833,10 @@
     syncMyBookingView();
     syncSettings();
     bindEvents();
+    bindVenueEvents();
     updateFooter('home');
+    fitToScreen();
+    window.addEventListener('resize', fitToScreen);
   }
 
   init();
